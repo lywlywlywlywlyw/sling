@@ -1,0 +1,67 @@
+{
+  "id": "amd_wiring",
+  "title": "AMD 接口：.env 配置生效检查",
+  "cmd": "PS:cd D:\\easycode\\sling; Get-Content .env | ForEach-Object { if ($_ -match '^SLING_API_KEY=(.+)') { 'SLING_API_KEY=' + $Matches[1].Substring(0,3) + '*** (masked)' } elseif ($_ -match '^SLING_API_KEY') { 'SLING_API_KEY=*** (masked)' } else { $_ } }; D:\\uv\\bin\\uv.exe run --locked python -c \"from sling.config import CONFIG; print('provider =', CONFIG.provider); print('base_url =', CONFIG.base_url); print('model    =', CONFIG.model_main)\"",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 0.6,
+  "text": "# AMD Radeon Cloud Token Factory\r\nSLING_PROVIDER=openai\r\nSLING_BASE_URL=https://developer.amd.com.cn/radeon/api/v1\r\nSLING_MODEL=GLM-5.3-Flash\r\nSLING_API_KEY=rc-*** (masked)\r\nprovider = openai\r\nbase_url = https://developer.amd.com.cn/radeon/api/v1\r\nmodel    = GLM-5.3-Flash\r\n",
+  "events": [
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "# AMD Radeon Cloud Token Factory"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "\r\n"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "SLING_PROVIDER=openai"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "\r\n"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "SLING_BASE_URL=https://developer.amd.com.cn/radeon/api/v1"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "\r\n"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "SLING_MODEL=GLM-5.3-Flash"
+    },
+    {
+      "t": 1797765573.6984587,
+      "kind": "out",
+      "text": "\r\n"
+    },
+    {
+      "t": 1797765573.707968,
+      "kind": "out",
+      "text": "SLING_API_KEY=rc-*** (masked)"
+    },
+    {
+      "t": 1797765573.707968,
+      "kind": "out",
+      "text": "\r\n"
+    },
+    {
+      "t": 1797765573.8994844,
+      "kind": "out",
+      "text": "provider = openai\r\nbase_url = https://developer.amd.com.cn/radeon/api/v1\r\nmodel    = GLM-5.3-Flash\r\n"
+    }
+  ],
+  "notes": []
+}

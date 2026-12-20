@@ -1,0 +1,267 @@
+{
+  "id": "repl_resume",
+  "title": "入口 A：会话记忆 — 启动时询问是否继续上次对话",
+  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 8.91,
+  "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nFound the memory, want to continue the conversation?(yes/no) -> \r\nPlease enter your command -> The user asks what they asked in the previous session. The previous message in this conversation was \"what is 1 + 1\". Answer in one line.You asked: \"what is 1 + 1\".\r\n[ctx]: 2219 / 300000 tokens, out 45\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0[calls_tool]: {}, [failed]: {}[last_prompt]: 2219, [last_prompt_tokens]: 2219, [completion_tokens]: 45[wall]: 1.4612500667572021[err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
+  "events": [
+    {
+      "t": 1797767778.7280405,
+      "kind": "out",
+      "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nFound the memory, want to continue the conversation?(yes/no) -> "
+    },
+    {
+      "t": 1797767778.8678539,
+      "kind": "in",
+      "text": "yes\n"
+    },
+    {
+      "t": 1797767778.9417691,
+      "kind": "out",
+      "text": "\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797767779.1688204,
+      "kind": "in",
+      "text": "What did I ask you in the previous session? Answer in one line.\n"
+    },
+    {
+      "t": 1797767780.4338875,
+      "kind": "out",
+      "text": "The"
+    },
+    {
+      "t": 1797767780.4672556,
+      "kind": "out",
+      "text": " user"
+    },
+    {
+      "t": 1797767780.4814012,
+      "kind": "out",
+      "text": " asks"
+    },
+    {
+      "t": 1797767780.4814012,
+      "kind": "out",
+      "text": " what"
+    },
+    {
+      "t": 1797767780.4814012,
+      "kind": "out",
+      "text": " they"
+    },
+    {
+      "t": 1797767780.4970539,
+      "kind": "out",
+      "text": " asked"
+    },
+    {
+      "t": 1797767780.4970539,
+      "kind": "out",
+      "text": " in"
+    },
+    {
+      "t": 1797767780.4970539,
+      "kind": "out",
+      "text": " the"
+    },
+    {
+      "t": 1797767780.4970539,
+      "kind": "out",
+      "text": " previous"
+    },
+    {
+      "t": 1797767780.5055244,
+      "kind": "out",
+      "text": " session"
+    },
+    {
+      "t": 1797767780.5055244,
+      "kind": "out",
+      "text": "."
+    },
+    {
+      "t": 1797767780.5060837,
+      "kind": "out",
+      "text": " The"
+    },
+    {
+      "t": 1797767780.5221953,
+      "kind": "out",
+      "text": " previous"
+    },
+    {
+      "t": 1797767780.5221953,
+      "kind": "out",
+      "text": " message"
+    },
+    {
+      "t": 1797767780.5266314,
+      "kind": "out",
+      "text": " in"
+    },
+    {
+      "t": 1797767780.5266314,
+      "kind": "out",
+      "text": " this"
+    },
+    {
+      "t": 1797767780.543329,
+      "kind": "out",
+      "text": " conversation"
+    },
+    {
+      "t": 1797767780.543329,
+      "kind": "out",
+      "text": " was"
+    },
+    {
+      "t": 1797767780.543329,
+      "kind": "out",
+      "text": " \""
+    },
+    {
+      "t": 1797767780.5438604,
+      "kind": "out",
+      "text": "what"
+    },
+    {
+      "t": 1797767780.5438604,
+      "kind": "out",
+      "text": " is"
+    },
+    {
+      "t": 1797767780.5438604,
+      "kind": "out",
+      "text": " "
+    },
+    {
+      "t": 1797767780.5438604,
+      "kind": "out",
+      "text": "1"
+    },
+    {
+      "t": 1797767780.54438,
+      "kind": "out",
+      "text": " +"
+    },
+    {
+      "t": 1797767780.54438,
+      "kind": "out",
+      "text": " "
+    },
+    {
+      "t": 1797767780.54438,
+      "kind": "out",
+      "text": "1"
+    },
+    {
+      "t": 1797767780.561818,
+      "kind": "out",
+      "text": "\"."
+    },
+    {
+      "t": 1797767780.562373,
+      "kind": "out",
+      "text": " Answer"
+    },
+    {
+      "t": 1797767780.5728712,
+      "kind": "out",
+      "text": " in"
+    },
+    {
+      "t": 1797767780.5733988,
+      "kind": "out",
+      "text": " one"
+    },
+    {
+      "t": 1797767780.5733988,
+      "kind": "out",
+      "text": " line"
+    },
+    {
+      "t": 1797767780.5740635,
+      "kind": "out",
+      "text": "."
+    },
+    {
+      "t": 1797767780.5938532,
+      "kind": "out",
+      "text": "You"
+    },
+    {
+      "t": 1797767780.5946372,
+      "kind": "out",
+      "text": " asked"
+    },
+    {
+      "t": 1797767780.5952091,
+      "kind": "out",
+      "text": ":"
+    },
+    {
+      "t": 1797767780.600118,
+      "kind": "out",
+      "text": " \""
+    },
+    {
+      "t": 1797767780.600118,
+      "kind": "out",
+      "text": "what"
+    },
+    {
+      "t": 1797767780.6007292,
+      "kind": "out",
+      "text": " is"
+    },
+    {
+      "t": 1797767780.6007292,
+      "kind": "out",
+      "text": " "
+    },
+    {
+      "t": 1797767780.601273,
+      "kind": "out",
+      "text": "1"
+    },
+    {
+      "t": 1797767780.601273,
+      "kind": "out",
+      "text": " +"
+    },
+    {
+      "t": 1797767780.620523,
+      "kind": "out",
+      "text": " "
+    },
+    {
+      "t": 1797767780.6210675,
+      "kind": "out",
+      "text": "1"
+    },
+    {
+      "t": 1797767780.6210675,
+      "kind": "out",
+      "text": "\"."
+    },
+    {
+      "t": 1797767780.6316454,
+      "kind": "out",
+      "text": "\r\n[ctx]: 2219 / 300000 tokens, out 45\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0[calls_tool]: {}, [failed]: {}[last_prompt]: 2219, [last_prompt_tokens]: 2219, [completion_tokens]: 45[wall]: 1.4612500667572021[err]: \r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797767780.6706986,
+      "kind": "in",
+      "text": "quit\n"
+    },
+    {
+      "t": 1797767780.6717129,
+      "kind": "out",
+      "text": "[save successfully!]\r\n\r\nBye!\r\n"
+    }
+  ],
+  "notes": []
+}

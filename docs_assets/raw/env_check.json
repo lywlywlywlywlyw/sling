@@ -1,0 +1,57 @@
+{
+  "id": "env_check",
+  "title": "环境自检：uv 与项目状态",
+  "cmd": "cd /d D:\\easycode\\sling; D:\\uv\\bin\\uv.exe --version; D:\\uv\\bin\\uv.exe run --locked python -c \"import sys; print('python', sys.version.split()[0]); from sling.tool.box import TOOLS; print('tools registered:', len(TOOLS))\"",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 2.4,
+  "text": "Set-Location : A positional parameter cannot be found that accepts argument 'D:\\easycode\\sling'.\r\nAt line:1 char:1\r\n+ cd /d D:\\easycode\\sling; D:\\uv\\bin\\uv.exe --version; D:\\uv\\bin\\uv.exe ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : InvalidArgument: (:) [Set-Location], ParameterBindingException\r\n    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.SetLocationCommand\r\n \r\nuv 0.13.13 (f213d1e48 2026-12-04 x86_64-pc-windows-msvc)\npython 3.12.16\r\ntools registered: 9\r\n",
+  "events": [
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "Set-Location : A positional parameter cannot be found that accepts argument 'D:\\easycode\\sling'.\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "At line:1 char:1\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "+ cd /d D:\\easycode\\sling; D:\\uv\\bin\\uv.exe --version; D:\\uv\\bin\\uv.exe ...\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "+ ~~~~~~~~~~~~~~~~~~~~~~~\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "    + CategoryInfo          : InvalidArgument: (:) [Set-Location], ParameterBindingException\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": "    + FullyQualifiedErrorId : PositionalParameterNotFound,Microsoft.PowerShell.Commands.SetLocationCommand\r\n"
+    },
+    {
+      "t": 1797769323.8187351,
+      "kind": "out",
+      "text": " \r\n"
+    },
+    {
+      "t": 1797769323.8499439,
+      "kind": "out",
+      "text": "uv 0.13.13 (f213d1e48 2026-12-04 x86_64-pc-windows-msvc)\n"
+    },
+    {
+      "t": 1797769325.4962728,
+      "kind": "out",
+      "text": "python 3.12.16\r\ntools registered: 9\r\n"
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,22 @@
+{
+  "id": "amd_live",
+  "title": "AMD 接口：真实请求成功（GLM-5.3-Flash）",
+  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling --task \"Reply with the single word PONG and nothing else. Do not call any tools.\" --telemetry-out docs_assets/raw/amd_ping.json",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 4.51,
+  "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nPONG\r\n[ctx]: 3200 / 64000 tokens, out 4\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3200, \"prompt_total\": 3200, \"completion_total\": 4, \"wall\": 2.2885422706604004, \"err\": \"\"}\r\n",
+  "events": [
+    {
+      "t": 1797765578.1273553,
+      "kind": "out",
+      "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nPONG"
+    },
+    {
+      "t": 1797765578.1436257,
+      "kind": "out",
+      "text": "\r\n[ctx]: 3200 / 64000 tokens, out 4\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3200, \"prompt_total\": 3200, \"completion_total\": 4, \"wall\": 2.2885422706604004, \"err\": \"\"}\r\n"
+    }
+  ],
+  "notes": []
+}

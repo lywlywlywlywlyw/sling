@@ -1,0 +1,18 @@
+{
+  "profile": "local",
+  "model": "GLM-5.3-Flash",
+  "thinking": "default",
+  "task": "Reply with the single word PONG and nothing else. Do not call any tools.",
+  "max_turns_main": 50,
+  "outcome": "completed",
+  "calls": 0,
+  "turns": 1,
+  "ok": 0,
+  "failed_by_tag": {},
+  "calls_by_tool": {},
+  "last_prompt": 3200,
+  "prompt_total": 3200,
+  "completion_total": 4,
+  "wall": 3.555973768234253,
+  "err": ""
+}

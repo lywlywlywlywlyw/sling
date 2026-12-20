@@ -1,0 +1,22 @@
+{
+  "id": "zh_task_ping",
+  "title": "中文单次任务：中文提问，AMD 真实回复",
+  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling --task \"只回复两个字：连通。不要调用任何工具。\" --telemetry-out docs_assets/raw/run-zh-ping.json",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 6.31,
+  "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n连通\r\n[ctx]: 3194 / 64000 tokens, out 25\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"只回复两个字：连通。不要调用任何工具。\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3194, \"prompt_total\": 3194, \"completion_total\": 25, \"wall\": 3.8418052196502686, \"err\": \"\"}\r\n",
+  "events": [
+    {
+      "t": 1797765709.73996,
+      "kind": "out",
+      "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n连通"
+    },
+    {
+      "t": 1797765709.8275864,
+      "kind": "out",
+      "text": "\r\n[ctx]: 3194 / 64000 tokens, out 25\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"只回复两个字：连通。不要调用任何工具。\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3194, \"prompt_total\": 3194, \"completion_total\": 25, \"wall\": 3.8418052196502686, \"err\": \"\"}\r\n"
+    }
+  ],
+  "notes": []
+}

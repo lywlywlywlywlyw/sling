@@ -1,0 +1,47 @@
+{
+  "id": "err_nokey",
+  "title": "错误场景：没有 API Key 时的启动失败",
+  "cmd": "PS:cd D:\\easycode\\sling; $env:PYTHON_DOTENV_DISABLED='1'; $env:SLING_API_KEY=$null; D:\\uv\\bin\\uv.exe run --locked sling --help",
+  "exit": 1,
+  "timed_out": false,
+  "duration": 0.9,
+  "text": "Traceback (most recent call last):\r\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\r\n  File \"<frozen runpy>\", line 88, in _run_code\r\n  File \"D:\\easycode\\sling\\.venv\\Scripts\\sling.exe\\__main__.py\", line 4, in <module>\r\n  File \"D:\\easycode\\sling\\src\\sling\\main.py\", line 3, in <module>\r\n    from sling import config as config_mod\r\n  File \"D:\\easycode\\sling\\src\\sling\\config.py\", line 343, in <module>\r\n    raise RuntimeError(f'[api error]: set {CONFIG.api_key_env} or SLING_API_KEY')\r\nRuntimeError: [api error]: set DEEPSEEK_API_KEY or SLING_API_KEY\r\n",
+  "events": [
+    {
+      "t": 1797765623.409302,
+      "kind": "out",
+      "text": "Traceback (most recent call last):\r\n"
+    },
+    {
+      "t": 1797765623.409302,
+      "kind": "out",
+      "text": "  File \"<frozen runpy>\", line 198, in _run_module_as_main\r\n  File \"<frozen runpy>\", line 88, in _run_code\r\n  File \"D:\\easycode\\sling\\.venv\\Scripts\\sling.exe\\__main__.py\", line 4, in <module>\r\n"
+    },
+    {
+      "t": 1797765623.4102874,
+      "kind": "out",
+      "text": "  File \"D:\\easycode\\sling\\src\\sling\\main.py\", line 3, in <module>\r\n"
+    },
+    {
+      "t": 1797765623.4102874,
+      "kind": "out",
+      "text": "    from sling import config as config_mod\r\n"
+    },
+    {
+      "t": 1797765623.4102874,
+      "kind": "out",
+      "text": "  File \"D:\\easycode\\sling\\src\\sling\\config.py\", line 343, in <module>\r\n"
+    },
+    {
+      "t": 1797765623.4102874,
+      "kind": "out",
+      "text": "    raise RuntimeError(f'[api error]: set {CONFIG.api_key_env} or SLING_API_KEY')\r\n"
+    },
+    {
+      "t": 1797765623.4102874,
+      "kind": "out",
+      "text": "RuntimeError: [api error]: set DEEPSEEK_API_KEY or SLING_API_KEY\r\n"
+    }
+  ],
+  "notes": []
+}

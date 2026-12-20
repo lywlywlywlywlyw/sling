@@ -1,0 +1,17 @@
+{
+  "id": "err_retry",
+  "title": "错误场景：网络不通时的自动重试（[retry] 行）",
+  "cmd": "PS:cd D:\\easycode\\sling; $env:SLING_BASE_URL='http://127.0.0.1:9/v1'; D:\\uv\\bin\\uv.exe run --locked sling --task \"Reply PONG\"",
+  "exit": 1,
+  "timed_out": false,
+  "duration": 45.07,
+  "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 1/5 -- 2.3s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 2/5 -- 4.4s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 3/5 -- 8.3s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 4/5 -- 16.6s\r\n[run failed]: agent run failed: APIConnectionError:Connection error.\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"deepseek-v4-flash\", \"thinking\": \"enabled\", \"task\": \"Reply PONG\", \"max_turns_main\": 50, \"outcome\": \"error\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 0, \"prompt_total\": 0, \"completion_total\": 0, \"wall\": 42.603458881378174, \"err\": \"APIConnectionError:Connection error.\"}\r\n",
+  "events": [
+    {
+      "t": 1797765671.652034,
+      "kind": "out",
+      "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 1/5 -- 2.3s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 2/5 -- 4.4s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 3/5 -- 8.3s\r\n[retry]: the api connection lost: APIConnectionError, waiting for retry -- 4/5 -- 16.6s\r\n[run failed]: agent run failed: APIConnectionError:Connection error.\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"deepseek-v4-flash\", \"thinking\": \"enabled\", \"task\": \"Reply PONG\", \"max_turns_main\": 50, \"outcome\": \"error\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 0, \"prompt_total\": 0, \"completion_total\": 0, \"wall\": 42.603458881378174, \"err\": \"APIConnectionError:Connection error.\"}\r\n"
+    }
+  ],
+  "notes": []
+}

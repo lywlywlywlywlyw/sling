@@ -1,0 +1,9 @@
+{
+  "id": "amd_401",
+  "title": "AMD 接口：key 未粘贴时的真实请求（401 Login required）",
+  "cmd": "PS:cd D:\\easycode\\mini-harness; $env:MINI_HARNESS_API_KEY='sk-demo-not-a-real-key'; D:\\uv\\bin\\uv.exe run --locked mini-harness --task \"Reply PONG\"",
+  "exit": 1,
+  "timed_out": false,
+  "duration": 3.32,
+  "text": "[mini_harness]: profile = local, work_space = D:\\easycode\\mini-harness, guard = True/True, turns = 50, wall = None\n[run failed]: agent run failed: AuthenticationError:Error code: 401 - {'detail': 'Invalid bearer token'}\n####MINI_HARNESS_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply PONG\", \"max_turns_main\": 50, \"outcome\": \"error\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 0, \"prompt_total\": 0, \"completion_total\": 0, \"wall\": 0.9363563060760498, \"err\": \"AuthenticationError:Error code: 401 - {'detail': 'Invalid bearer token'}\"}\n"
+}

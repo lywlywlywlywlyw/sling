@@ -1,0 +1,112 @@
+{
+  "id": "amd_tools",
+  "title": "AMD 接口：多轮工具调用成功（修复 role 累积后）",
+  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling --task \"Read README.md and tell me its first heading line. Then run the shell command `dir /b src\\sling` and count the entries. Reply in two lines.\"",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 9.31,
+  "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nI'll read README.md and list the src\\sling directory in parallel.\r\n[ctx]: 3215 / 64000 tokens, out 101\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nrun_bash: {\"command\": \"dir /b src\\\\sling\"}\r\n`README.md` has no top-level `#` heading; its first markdown heading is `## Why sling?` (line 15).\r\n`dir /b src\\sling` returns 9 entries (agent.py, bench_profile.py, compact.py, config.py, main.py, retry_request.py, tool, __init__.py, __pycache__).\r\n[ctx]: 6007 / 64000 tokens, out 174\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Read README.md and tell me its first heading line. Then run the shell command dir /b src\\\\sling and count the entries. Reply in two lines.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 2, \"turns\": 2, \"ok\": 2, \"failed_by_tag\": {}, \"calls_by_tool\": {\"read_file\": 1, \"run_bash\": 1}, \"last_prompt\": 6007, \"prompt_total\": 9222, \"completion_total\": 275, \"wall\": 6.853861093521118, \"err\": \"\"}\r\n",
+  "events": [
+    {
+      "t": 1797765583.1862774,
+      "kind": "out",
+      "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nI'll read"
+    },
+    {
+      "t": 1797765583.8193388,
+      "kind": "out",
+      "text": " README.md and list"
+    },
+    {
+      "t": 1797765583.819846,
+      "kind": "out",
+      "text": " the src"
+    },
+    {
+      "t": 1797765583.819846,
+      "kind": "out",
+      "text": "\\s"
+    },
+    {
+      "t": 1797765583.819846,
+      "kind": "out",
+      "text": "ling directory in parallel."
+    },
+    {
+      "t": 1797765586.6235735,
+      "kind": "out",
+      "text": "\r\n[ctx]: 3215 / 64000 tokens, out 101\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nrun_bash: {\"command\": \"dir /b src\\\\sling\"}\r\n`"
+    },
+    {
+      "t": 1797765586.6245847,
+      "kind": "out",
+      "text": "README"
+    },
+    {
+      "t": 1797765586.641693,
+      "kind": "out",
+      "text": ".md` has no top"
+    },
+    {
+      "t": 1797765586.6977525,
+      "kind": "out",
+      "text": "-level `#` heading;"
+    },
+    {
+      "t": 1797765586.7548118,
+      "kind": "out",
+      "text": " its first markdown heading is `"
+    },
+    {
+      "t": 1797765586.8363473,
+      "kind": "out",
+      "text": "## Why sling?` ("
+    },
+    {
+      "t": 1797765587.1065621,
+      "kind": "out",
+      "text": "line 15).\r\n`dir"
+    },
+    {
+      "t": 1797765587.1065621,
+      "kind": "out",
+      "text": " /b src\\sling`"
+    },
+    {
+      "t": 1797765587.1065621,
+      "kind": "out",
+      "text": " returns 9 entries (agent"
+    },
+    {
+      "t": 1797765587.1072354,
+      "kind": "out",
+      "text": ".py, bench_profile.py,"
+    },
+    {
+      "t": 1797765587.1072354,
+      "kind": "out",
+      "text": " compact.py, config.py,"
+    },
+    {
+      "t": 1797765587.1072354,
+      "kind": "out",
+      "text": " main.py, retry_request.py"
+    },
+    {
+      "t": 1797765587.1771038,
+      "kind": "out",
+      "text": ", tool, __init__."
+    },
+    {
+      "t": 1797765587.2153819,
+      "kind": "out",
+      "text": "py, __pycache__)."
+    },
+    {
+      "t": 1797765587.3004785,
+      "kind": "out",
+      "text": "\r\n[ctx]: 6007 / 64000 tokens, out 174\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Read README.md and tell me its first heading line. Then run the shell command dir /b src\\\\sling and count the entries. Reply in two lines.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 2, \"turns\": 2, \"ok\": 2, \"failed_by_tag\": {}, \"calls_by_tool\": {\"read_file\": 1, \"run_bash\": 1}, \"last_prompt\": 6007, \"prompt_total\": 9222, \"completion_total\": 275, \"wall\": 6.853861093521118, \"err\": \"\"}\r\n"
+    }
+  ],
+  "notes": []
+}

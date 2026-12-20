@@ -1,0 +1,18 @@
+{
+  "profile": "local",
+  "model": "deepseek-v4-flash",
+  "thinking": "enabled",
+  "task": "Reply PONG",
+  "max_turns_main": 50,
+  "outcome": "error",
+  "calls": 0,
+  "turns": 1,
+  "ok": 0,
+  "failed_by_tag": {},
+  "calls_by_tool": {},
+  "last_prompt": 0,
+  "prompt_total": 0,
+  "completion_total": 0,
+  "wall": 0.8968236446380615,
+  "err": "AuthenticationError:Error code: 401 - {'error': {'message': 'Authentication Fails, Your api key: ****demo is invalid (request_id: bd4a7218-3df4-4953-979f-339da1c10876)', 'type': 'authentication_error', 'param': None, 'code': 'authentication_error'}}"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "tui_help",
+  "title": "入口 C：TUI — 帮助与离线 demo 开关",
+  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --script tui.py --help",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 4.51,
+  "text": "Installed 26 packages in 575ms\nusage: tui.py [-h] [--demo]\r\n\r\noptions:\r\n  -h, --help  show this help message and exit\r\n  --demo      Try the interface without an API key or model calls\r\n",
+  "events": [
+    {
+      "t": 1797765556.961347,
+      "kind": "out",
+      "text": "Installed "
+    },
+    {
+      "t": 1797765556.961347,
+      "kind": "out",
+      "text": "26 packages in 575ms\n"
+    },
+    {
+      "t": 1797765558.042366,
+      "kind": "out",
+      "text": "usage: tui.py [-h] [--demo]\r\n\r\noptions:\r\n  -h, --help  show this help message and exit\r\n  --demo      Try the interface without an API key or model calls\r\n"
+    }
+  ],
+  "notes": []
+}
