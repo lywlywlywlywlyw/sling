@@ -116,8 +116,6 @@ input-schema details.
 | --- | --- |
 | [TUTORIAL.md](TUTORIAL.md) | Scene-by-scene walkthrough with screenshots (Chinese) |
 | [QUICKSTART.md](QUICKSTART.md) | Windows setup, verified commands, troubleshooting |
-| [BENCHMARKS.md](BENCHMARKS.md) | Historical benchmark results with reproduction limits |
-| [bench/](bench/) | Evaluation adapters for Harbor and SWE-bench |
 
 ## Development
 

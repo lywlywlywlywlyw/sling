@@ -240,18 +240,10 @@ uv run --script tui.py --demo
 
 > 想换新模型名，可设 `SLING_MODEL=deepseek-flash`（旧名 `deepseek-v4-flash` 仍可调用）。
 
-## 11. 跑 benchmark（可选，先别急）
-
-需要 Docker + Harbor，命令见上游 `README.md` 的「Benchmark adapters」。
-
-**重要**：`80.2%`（SWE-bench Verified）和 `69.44%`（Terminal-Bench 2.1）是
-**2026 年 8 月的历史成绩**，`BENCHMARKS.md` 明确写了当前源码**未重新评测**，
-TUI、Docker 沙箱、reasoning 修复都是之后加的。别把这两个数字当成当前代码的能力。
-
-## 12. 它和我写的 `mini/` 是什么关系
+## 11. 它和我写的 `mini/` 是什么关系
 
 - `mini/mini_agent.py`（352 行）：只有 loop + 4 个工具，用来讲清**原理**
-- `sling`（1768 行 + bench + TUI）：加上文件状态跟踪、三层安全边界、
-  流式与中断恢复、token 级压缩、双 profile、CI 与 benchmark，用来讲**可信度**
+- `sling`（1700+ 行 + TUI）：加上文件状态跟踪、三层安全边界、
+  流式与中断恢复、token 级压缩、双 profile、CI 与测试，用来讲**可信度**
 
 逐项对照见 [`../mini/README.md`](../mini/README.md) 的「离工业级还差什么」。

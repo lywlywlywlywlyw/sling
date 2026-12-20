@@ -277,7 +277,7 @@ SCENES = [
          timeout=180),
     # ---- compaction ----
     dict(id="compaction", title="上下文压缩：阈值调小 + 长任务触发自动压缩",
-         cmd=f"cd /d {ROOT}; {UV} run --locked sling --task \"Read these files ONE AT A TIME with read_file, exactly one file per reply, in this order: README.md, pyproject.toml, uv.lock (offset 1 limit 80), tui.py (offset 1 limit 80), QUICKSTART.md, BENCHMARKS.md, .editorconfig, .gitignore, README.md (offset 2 limit 40), QUICKSTART.md (offset 2 limit 40), pyproject.toml (offset 1 limit 40), tui.py (offset 100 limit 60). After the last file, reply with the single word DONE.\"",
+         cmd=f"cd /d {ROOT}; {UV} run --locked sling --task \"Read these files ONE AT A TIME with read_file, exactly one file per reply, in this order: README.md, pyproject.toml, uv.lock (offset 1 limit 80), tui.py (offset 1 limit 80), QUICKSTART.md, TUTORIAL.md, .editorconfig, .gitignore, README.md (offset 2 limit 40), QUICKSTART.md (offset 2 limit 40), pyproject.toml (offset 1 limit 40), tui.py (offset 100 limit 60). After the last file, reply with the single word DONE.\"",
          env={"SLING_COMPACT_LIMIT": "3600"},
          timeout=420),
     # ---- Chinese-input scenes (中文提问示范，英文版场景保留不动) ----
