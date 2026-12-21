@@ -29,7 +29,11 @@ def pick_model(cfg = CONFIG) -> str | None:
     except (EOFError, KeyboardInterrupt):
         print()
         return None
-    if not raw:
+    if not raw or raw.startswith('/'):
+        # empty cancels; a stray slash command here cancels too instead of
+        # being validated as a model name
+        if raw:
+            print(C.warn('cancelled (type /help at the main prompt)'))
         return None
     if raw.isdigit() and 1 <= int(raw) <= len(models):
         return models[int(raw) - 1]

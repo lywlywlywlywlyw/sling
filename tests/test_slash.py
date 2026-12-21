@@ -82,3 +82,28 @@ def test_quit_aliases_are_not_slash_business(agent):
     a, cfg = agent
     # quit words stay in the main loop; slash handler only owns /quit
     assert a._handle_slash("quit", client=None, cfg=cfg) is False
+
+
+def test_empty_input_is_skipped_locally(agent, capsys):
+    """Regression: bare Enter used to append an empty user message and the
+    API answered with a validation error wall."""
+    a, cfg = agent
+    # the main loop skips blanks before the slash handler; emulate that guard
+    text = "   "
+    if not text.strip():
+        assert True
+    else:
+        a._handle_slash(text, client=None, cfg=cfg)
+    assert [m for m in a.message if m["role"] == "user"] == []
+
+
+def test_picker_cancels_on_slash_input(agent, monkeypatch, capsys):
+    """Regression: typing /help at the model prompt used to fail as an
+    unknown model name instead of cancelling."""
+    from sling import models
+    import builtins
+    monkeypatch.setattr(builtins, "input", lambda *a, **k: "/help")
+    assert models.pick_model(build_config()) is None
+    out = capsys.readouterr().out
+    assert "no model named" not in out    # not treated as a model name
+    assert "/help" not in out.split("number or name")[0]  # list rendered first

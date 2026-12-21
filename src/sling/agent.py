@@ -386,6 +386,9 @@ class SlingAgent:
                 self._save_memory(quiet = True)
                 break
 
+            if not user_input.strip():
+                continue
+
             if user_input.strip().lower() in ['quit', 'exit', 'bye', '/quit', '/exit']:
                 self._save_memory()
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
