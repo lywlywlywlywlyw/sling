@@ -33,7 +33,7 @@ jobs:
         run: uv sync --locked
       - name: Check source
         run: |
-          uv run --locked ruff check src tui.py
+          uv run --locked ruff check src
           uv run --locked python -m compileall -q src
       - name: Offline tests
         run: uv run --with pytest --locked pytest tests/
@@ -43,6 +43,6 @@ jobs:
           uv run --locked sling --help
           SLING_PROFILE=bench uv run --locked sling --help
       - name: Check TUI entry point offline
-        run: uv run --script tui.py --help
+        run: uv run --locked sling-tui --help
       - name: Build package
         run: uv build
