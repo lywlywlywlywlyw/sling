@@ -85,6 +85,22 @@ DEEPSEEK_API_KEY=sk-你的key
 > 所以在 `sling` 目录下运行**不设任何变量也能读到**（就近目录的 `.env` 优先）。
 > 用了 `sling login` 之后，建议把 `.env` 里的 key 行删掉，避免两处维护。
 
+## 2.5 项目级指令（AGENTS.md，可选）
+
+在**启动 sling 的目录**放一个 `AGENTS.md`，sling 每次会话都会自动把它注入系统提示词：
+
+```markdown
+# 项目规则
+
+- 本项目在 Windows 上跑，shell 是 cmd.exe（用 dir 不用 ls）
+- 测试命令：uv run --locked pytest tests/
+- vendor/ 目录不要动
+```
+
+- 文件不存在 → 一切照旧；超过约 2.4 万字符会截断
+- 冲突时 AGENTS.md 的指令**优先于**内置默认提示词
+- 其它编码代理（Claude Code 等）也认这个文件名，一份文件大家共用
+
 ## 3. 三种入口
 
 | 入口 | 命令 | 特点 |

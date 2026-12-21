@@ -67,6 +67,22 @@ SLING_API_KEY=your-key
 Key precedence: real environment variables > `sling login` credentials >
 `.env`. `sling status` reports the source currently in effect.
 
+### Project instructions (AGENTS.md)
+
+Put an `AGENTS.md` file in the directory where you start sling and it is
+appended to the system prompt for every session in that workspace:
+
+```markdown
+# Project rules
+
+- This project uses cmd.exe, not bash.
+- Tests run with: uv run --locked pytest tests/
+- Never touch the files in vendor/.
+```
+
+Missing file changes nothing; files over ~24k characters are truncated.
+The same file is read by other coding agents, so one file serves them all.
+
 `SLING_PROVIDER` is `deepseek` (default) or `openai` (any OpenAI-compatible
 endpoint). Run `uv run --locked sling --help` for `--task`, `--model`,
 `--provider`, and `--ui`.

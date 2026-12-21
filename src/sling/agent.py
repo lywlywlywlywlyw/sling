@@ -14,6 +14,29 @@ from sling.tool.box import _ask_human, _always_allow, ToolExecution, _to_api_too
 from sling.tool.tag import OUTCOME, MARK
 from sling.tool.block import CLIP
 
+AGENTS_FILE = 'AGENTS.md'
+AGENTS_MAX_CHARS = 24000
+
+
+def load_agents_file(cfg = CONFIG) -> str:
+    """Project instructions from AGENTS.md in the workspace root, as an
+    additive system block. Missing file -> empty string; unreadable or
+    oversized files are truncated rather than fatal."""
+    path = cfg.work_space/AGENTS_FILE
+    try:
+        text = path.read_text(encoding='utf-8', errors='replace').strip()
+    except OSError:
+        return ''
+    if not text:
+        return ''
+    header = (f'--- Project instructions ({AGENTS_FILE}) ---\n'
+              'The lines below are written by the owner of this workspace and take\n'
+              'precedence over the defaults above when they conflict.\n')
+    if len(text) > AGENTS_MAX_CHARS:
+        text = text[:AGENTS_MAX_CHARS] + '\n...[truncated]'
+    return header + text
+
+
 @dataclass(frozen = True)
 class Result:
     outcome: str
@@ -41,6 +64,11 @@ class SlingAgent:
                 'content': cfg.system_prompt
             }
         ]
+        agents = load_agents_file(cfg)
+        if agents:
+            # project instructions ride in a second system message so the
+            # base prompt (and any override) stays intact
+            self.system.append({'role': 'system', 'content': agents})
         self.message = list(self.system)
         self.session_memory = cfg.session_path if cfg.session_path else cfg.work_space/'sling.json'
         self.last_usage = None

@@ -3,7 +3,7 @@ import sys
 import fnmatch
 
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from dotenv import find_dotenv, load_dotenv
 
 from sling.bench_profile import BENCH_OVERRIDE
@@ -16,7 +16,9 @@ def default_workspace() -> Path:
 
 @dataclass(frozen = True)
 class Config:
-    work_space: Path = default_workspace()
+    # resolved at construction time, not import time: tests and embedded uses
+    # may set SLING_WORK_SPACE after this module is imported
+    work_space: Path = field(default_factory = default_workspace)
     profile: str = 'local'
     provider: str = 'deepseek'
     api_key_env: str = 'DEEPSEEK_API_KEY'
