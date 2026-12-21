@@ -70,11 +70,39 @@ class SlingAgent:
             # base prompt (and any override) stays intact
             self.system.append({'role': 'system', 'content': agents})
         self.message = list(self.system)
-        self.session_memory = cfg.session_path if cfg.session_path else cfg.work_space/'sling.json'
+        self.session_memory = (cfg.session_path if cfg.session_path
+                               else self._migrate_legacy_memory(cfg))
         self.last_usage = None
         self.last_reasoning = ''
         self._pending_cfg = None
         return
+
+    def _migrate_legacy_memory(self, cfg = CONFIG):
+        """The old single-file sling.json moves into the shared session store
+        (where the TUI already lives); if it holds a conversation it is kept."""
+        legacy = cfg.work_space/'sling.json'
+        store = self._fresh_session_path(cfg = cfg) if not cfg.session_path else None
+        if store is None:
+            return cfg.session_path
+        try:
+            if legacy.exists():
+                data = json.loads(legacy.read_text(encoding = 'utf-8'))
+                if isinstance(data, list) and any(m.get('role') == 'user' for m in data):
+                    data = {'version': 1, 'demo': False,
+                            'title': next((m['content'][:64].replace(chr(10), ' ')
+                                           for m in data if m.get('role') == 'user'),
+                                          'Imported conversation'),
+                            'messages': data, 'tokens': 0, 'events': []}
+                    store.write_text(json.dumps(data, ensure_ascii = False, indent = 2),
+                                     encoding = 'utf-8')
+                    print(C.dim(('旧会话已迁入 ' if cfg.ui == 'zh' else 'legacy session moved to ')
+                                + str(store)))
+                legacy.unlink(missing_ok = True)
+        except (OSError, ValueError) as e:
+            print(C.err(('旧会话迁移失败，继续用原文件: ' if cfg.ui == 'zh'
+                         else 'legacy migration failed, keeping the old file: ') + str(e)))
+            return legacy
+        return store
 
     def _load_memory(self, cfg = CONFIG) -> list:
         if Path(self.session_memory).exists():
@@ -90,13 +118,31 @@ class SlingAgent:
                     else:
                         print(C.err(f'[load error]: cannot load memory: {e}, start a new conversation'))
                     return self.message
-                self.message = data
+                # both the bare-list legacy shape and the store wrapper work
+                self.message = data.get('messages', data) if isinstance(data, dict) else data
                 return self.message
         return self.message
 
     def _save_memory(self, quiet: bool = False,  cfg = CONFIG) -> None:
         try:
-            data = json.dumps(self.message, indent = 2, ensure_ascii=False)
+            existing = {}
+            if Path(self.session_memory).exists():
+                try:
+                    loaded = json.loads(Path(self.session_memory).read_text(encoding = 'utf-8'))
+                    if isinstance(loaded, dict) and loaded.get('version') == 1:
+                        existing = loaded
+                except (OSError, ValueError):
+                    existing = {}
+            payload = existing or {'version': 1, 'demo': False, 'title': 'New conversation',
+                                   'messages': [], 'tokens': 0, 'events': []}
+            payload['messages'] = self.message
+            payload['tokens'] = self.last_prompt_tokens
+            if payload.get('title') in (None, '', 'New conversation'):
+                first_user = next((m.get('content', '') for m in self.message
+                                   if m.get('role') == 'user'), '')
+                if first_user:
+                    payload['title'] = str(first_user)[:64]
+            data = json.dumps(payload, indent = 2, ensure_ascii = False)
             _atomic_write(Path(self.session_memory), data)
         except (TypeError, ValueError, OSError) as e:
             print(C.err(f'[save failed]: cannot save the memory: {e}'))
@@ -336,6 +382,9 @@ class SlingAgent:
             print(C.ok('/model [name]' + ('  查看或切换模型（不带名字时打开列表）'
                                           if zh else '  show or switch the model (list when unnamed)')))
             print(C.ok('/new' + ('  开始新会话（清空历史）' if zh else '  start a fresh conversation')))
+            print(C.ok('/sessions' + ('  列出所有会话' if zh else '  list saved sessions')))
+            print(C.ok('/resume [n]' + ('  切换会话（不带编号时打开列表）'
+                                        if zh else '  switch to a session (list when unnamed)')))
             print(C.ok('/help' + ('  显示这些命令' if zh else '  show these commands')))
             print(C.ok('/quit' + ('  退出（quit/exit 也行）' if zh else '  leave (quit/exit work too)')))
             return True
@@ -343,12 +392,96 @@ class SlingAgent:
         if command == '/new':
             self.message = list(self.system)
             self.last_prompt_tokens = 0
+            self.session_memory = self._fresh_session_path(cfg = cfg)
             self._save_memory(quiet = True)
             print(C.ok('新会话已开始。' if cfg.ui == 'zh' else 'Started a fresh conversation.'))
             return True
 
+        if command in ('/sessions', '/ls'):
+            sessions = self._list_sessions()
+            if not sessions:
+                print(C.warn('还没有任何会话。' if cfg.ui == 'zh' else 'No sessions yet.'))
+                return True
+            print(C.dim(('会话（最新在前，当前用 -> 标记）:' if cfg.ui == 'zh'
+                         else 'sessions (newest first, -> marks the current one):')))
+            for index, path in enumerate(sessions, 1):
+                marker = C.ok(' ->') if path == self.session_memory else '    '
+                title = self._session_title(path)
+                print(f'{marker} {index:>2}. {title}  {C.dim(path.name)}')
+            return True
+
+        if command in ('/resume', '/r'):
+            sessions = self._list_sessions()
+            if not sessions:
+                print(C.warn('还没有任何会话。' if cfg.ui == 'zh' else 'No sessions yet.'))
+                return True
+            if argument.strip().isdigit():
+                index = int(argument.strip())
+                if not 1 <= index <= len(sessions):
+                    print(C.err(('编号超出范围' if cfg.ui == 'zh' else 'number out of range')))
+                    return True
+                return self._resume_session(sessions[index - 1], cfg = cfg)
+            print(C.dim(('会话（最新在前）:' if cfg.ui == 'zh' else 'sessions (newest first):')))
+            for index, path in enumerate(sessions, 1):
+                marker = C.ok(' ->') if path == self.session_memory else '    '
+                print(f'{marker} {index:>2}. {self._session_title(path)}  {C.dim(path.name)}')
+            try:
+                raw = input(C.prompt('number (empty cancels) -> ')).strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return True
+            if not raw or not raw.isdigit() or not 1 <= int(raw) <= len(sessions):
+                if raw:
+                    print(C.err(('编号无效，已取消' if cfg.ui == 'zh' else 'invalid number, cancelled')))
+                return True
+            return self._resume_session(sessions[int(raw) - 1], cfg = cfg)
+
         print(C.warn(command + ('  不是可用命令，试试 /help' if cfg.ui == 'zh'
                                 else ' is not a command; try /help')))
+        return True
+
+    @staticmethod
+    def _sessions_dir(cfg = CONFIG):
+        from sling.credentials import CREDENTIALS_DIR
+        return Path(os.environ.get('SLING_SESSIONS_DIR', CREDENTIALS_DIR / 'sessions'))
+
+    def _fresh_session_path(self, cfg = CONFIG):
+        """A unique session file in the shared store, like the TUI creates."""
+        import uuid
+        directory = self._sessions_dir(cfg = cfg)
+        directory.mkdir(parents = True, exist_ok = True)
+        return directory / f'{uuid.uuid4().hex[:12]}.json'
+
+    def _list_sessions(self, cfg = CONFIG) -> list:
+        directory = self._sessions_dir(cfg = cfg)
+        if not directory.exists():
+            return []
+        return sorted(directory.glob('*.json'),
+                      key = lambda p: p.stat().st_mtime, reverse = True)
+
+    @staticmethod
+    def _session_title(path) -> str:
+        try:
+            data = json.loads(path.read_text(encoding = 'utf-8'))
+            return str(data.get('title', path.stem))[:48]
+        except (OSError, ValueError, AttributeError):
+            return path.stem
+
+    def _resume_session(self, path, cfg = CONFIG) -> bool:
+        try:
+            data = json.loads(path.read_text(encoding = 'utf-8'))
+            messages = data.get('messages', [])
+            if not isinstance(messages, list):
+                raise ValueError('invalid session structure')
+        except (OSError, ValueError) as e:
+            print(C.err(('加载失败: ' if cfg.ui == 'zh' else 'cannot load: ') + str(e)))
+            return True
+        self._save_memory(quiet = True)
+        self.session_memory = path
+        self.message = messages
+        self.last_prompt_tokens = data.get('tokens', 0) or 0
+        print(C.ok(('已切换到会话 ' if cfg.ui == 'zh' else 'resumed session ')
+                   + self._session_title(path)))
         return True
 
     def _switch_model(self, name: str, cfg = CONFIG):

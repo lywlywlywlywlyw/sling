@@ -18,9 +18,9 @@ _WORDMARK = [
 ]
 
 _TIPS_EN = ('Type a task and press Enter  ·  /model switches model  ·  '
-            '/help shows all commands  ·  sling-tui for the full UI')
+            '/resume picks a session  ·  /help shows all commands')
 _TIPS_ZH = ('输入任务后回车  ·  /model 切换模型  ·  '
-            '/help 查看命令  ·  sling-tui 打开完整界面')
+            '/resume 切换会话  ·  /help 查看命令')
 
 
 def _dim(text: str, enabled: bool) -> str:
