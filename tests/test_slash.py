@@ -52,6 +52,20 @@ def test_model_with_argument_switches_locally(agent, capsys):
     pick.assert_not_called()          # named switch must not open the list
     import sling.config as config_mod
     assert config_mod.CONFIG.model_main == "deepseek-v4-flash"
+    # the loop must adopt the returned config, not keep the startup one
+    assert a._pending_cfg is not None and a._pending_cfg.model_main == "deepseek-v4-flash"
+
+
+def test_model_switch_updates_loop_cfg(agent, capsys):
+    """Regression: the switch used to rebind only the module CONFIG while the
+    REPL kept sending requests with its captured startup config."""
+    a, cfg = agent
+    with patch("sling.models.pick_model") as pick:
+        a._handle_slash("/model deepseek-v4-flash", client=None, cfg=cfg)
+    pick.assert_not_called()
+    adopted = a._pending_cfg
+    assert adopted is not None and adopted is not cfg
+    assert adopted.request_options()["model"] == "deepseek-v4-flash"
 
 
 def test_model_without_argument_opens_picker(agent, capsys):

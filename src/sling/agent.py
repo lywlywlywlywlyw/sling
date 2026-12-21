@@ -73,6 +73,7 @@ class SlingAgent:
         self.session_memory = cfg.session_path if cfg.session_path else cfg.work_space/'sling.json'
         self.last_usage = None
         self.last_reasoning = ''
+        self._pending_cfg = None
         return
 
     def _load_memory(self, cfg = CONFIG) -> list:
@@ -322,12 +323,12 @@ class SlingAgent:
 
         if command in ('/model', '/m'):
             if argument.strip():
-                self._switch_model(argument.strip(), cfg = cfg)
+                self._pending_cfg = self._switch_model(argument.strip(), cfg = cfg)
             else:
                 from sling.models import pick_model
                 choice = pick_model(cfg)
                 if choice:
-                    self._switch_model(choice, cfg = cfg)
+                    self._pending_cfg = self._switch_model(choice, cfg = cfg)
             return True
 
         if command in ('/help', '/h', '/?'):
@@ -350,13 +351,16 @@ class SlingAgent:
                                 else ' is not a command; try /help')))
         return True
 
-    def _switch_model(self, name: str, cfg = CONFIG) -> None:
-        """Switch the model for the rest of this session and rebind CONFIG."""
+    def _switch_model(self, name: str, cfg = CONFIG):
+        """Switch the model for the rest of this session. Returns the new
+        config -- the REPL loop must adopt it, its captured cfg would
+        otherwise keep sending requests with the startup model."""
         from sling import config as config_mod
         new_cfg = config_mod.rebind_config(cli_model = name,
                                            cli_provider = cfg.provider)
         object.__setattr__(new_cfg, 'ui', cfg.ui)
         print(C.ok(f'model -> {new_cfg.model_main}'))
+        return new_cfg
 
     def run(self, cfg = CONFIG) -> None:
         from sling.banner import print_banner
@@ -389,12 +393,17 @@ class SlingAgent:
             if not user_input.strip():
                 continue
 
+            self._pending_cfg = None
             if user_input.strip().lower() in ['quit', 'exit', 'bye', '/quit', '/exit']:
                 self._save_memory()
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 break
 
             if self._handle_slash(user_input.strip(), client, cfg = cfg):
+                if self._pending_cfg is not None:
+                    # adopt the switched config; the captured one would keep
+                    # sending requests with the startup model
+                    cfg = self._pending_cfg
                 continue
 
             self.message.append(
