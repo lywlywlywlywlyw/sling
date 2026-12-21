@@ -1,4 +1,5 @@
 from sling.config import CONFIG
+from sling.config import C
 
 class TodoManager:
     def __init__(self) -> None:
@@ -15,13 +16,13 @@ class TodoManager:
         action = []
         for item in self.items:
             if item.status == 'completed':
-                action.append(f'[x] {item.content}')
+                action.append(C.ok(f'[x] {item.content}'))
             elif item.status == 'in_progress':
-                action.append(f'[>] {item.activeForm}')
+                action.append(C.warn(f'[>] {item.activeForm}'))
             else:
                 action.append(f'[ ] {item.content}')
         completed = sum(1 for t in self.items if t.status == 'completed')
-        action.append(f'{completed} / {len(self.items)} completed')
+        action.append(C.dim(f'{completed} / {len(self.items)} completed'))
         return '\n'.join(action)
 
 class Clip:

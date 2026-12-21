@@ -18,6 +18,7 @@ from enum import Enum
 from openai import OpenAI
 
 from sling.config import CONFIG
+from sling.config import C
 from sling.tool.path import validate_read, validate_write, is_denied, _resolve_file
 from sling.tool.block import TODO, CLIP, SUBAGENT
 from sling.retry_request import retry_call
@@ -124,7 +125,7 @@ def _ask_human(tool_call, cfg = CONFIG) -> bool:
     else:
         prompt = (f'\nthe agent will use the tool: {tool_call.function.name}: {tool_call.function.arguments}'
                   f'\nALLOW or Not(yes/no) -> ')
-    ans = input(prompt).strip().lower()
+    ans = input(C.prompt(prompt)).strip().lower()
     if ans not in cfg.AGREE:
         return False
     return True
@@ -294,9 +295,11 @@ def log_tool(tool_call, res: ToolItem, prefix: str = '', cfg = CONFIG) -> None:
     if len(arguments) > 100:
         arguments = arguments[:100] + '\n....clipped at 100 chars'
     if res.ok:
-        print(f'{prefix}{tool_call.function.name}: {arguments}')
+        print(C.tool(f'{prefix}{tool_call.function.name}: {arguments}'))
     else:
-        print(f'{prefix}{tool_call.function.name}: {arguments} -> Failed {res.tag}')
+        line = f'{prefix}{tool_call.function.name}: {arguments} -> Failed {res.tag}'
+        idx = line.rfind(' -> Failed')
+        print(C.tool(line[:idx]) + C.err(line[idx:]))
     return 
 
 class GlobFileInput(BaseModel):

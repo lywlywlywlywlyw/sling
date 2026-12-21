@@ -97,3 +97,36 @@ def test_ui_field_switch():
         assert c.ui == "zh"
     finally:
         os.environ.pop("SLING_UI", None)
+
+
+def test_color_emits_expected_ansi():
+    """C.colorizer: each semantic level emits its ANSI code and resets."""
+    from sling.config import C, ANSI, RESET
+    import sling.config as cfg_mod
+    saved = cfg_mod.CONFIG
+    saved_force = os.environ.get("FORCE_COLOR")
+    saved_nocolor = os.environ.get("NO_COLOR")
+    # the harness running the tests may itself set NO_COLOR; clear it so
+    # FORCE_COLOR can be observed, then restore afterwards
+    os.environ.pop("NO_COLOR", None)
+    os.environ["FORCE_COLOR"] = "1"          # pytest captures stdout: not a TTY
+    object.__setattr__(saved, 'color', True)
+    try:
+        assert C.err('x') == ANSI['red'] + 'x' + RESET
+        assert C.warn('x') == ANSI['yellow'] + 'x' + RESET
+        assert C.ok('x') == ANSI['green'] + 'x' + RESET
+        assert C.tool('x') == ANSI['cyan'] + 'x' + RESET
+        assert C.dim('x') == ANSI['dim'] + 'x' + RESET
+        assert C.answer('x') == ANSI['white'] + 'x' + RESET
+        assert C.prompt('x') == ANSI['bold'] + ANSI['yellow'] + 'x' + RESET
+        line = 'run_bash: {} -> Failed denied'
+        out = C.failed_tail(line)
+        assert out.count(ANSI['red']) == 1 and out.startswith('run_bash')
+    finally:
+        object.__setattr__(saved, 'color', False)
+        if saved_force is None:
+            os.environ.pop("FORCE_COLOR", None)
+        else:
+            os.environ["FORCE_COLOR"] = saved_force
+        if saved_nocolor is not None:
+            os.environ["NO_COLOR"] = saved_nocolor

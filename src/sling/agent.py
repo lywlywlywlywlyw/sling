@@ -7,6 +7,7 @@ from pathlib import Path
 from dataclasses import dataclass, asdict
 
 from sling.config import CONFIG
+from sling.config import C
 from sling.retry_request import retry_call
 from sling.compact import COMPACT
 from sling.tool.box import _ask_human, _always_allow, ToolExecution, _to_api_tool, _atomic_write, log_tool
@@ -50,15 +51,15 @@ class SlingAgent:
         if Path(self.session_memory).exists():
             prompt = ('\n发现历史会话，继续上次的对话吗？(yes/no) -> ' if cfg.ui == 'zh'
                       else '\nFound the memory, want to continue the conversation?(yes/no) -> ')
-            ans = input(prompt).strip().lower()
+            ans = input(C.prompt(prompt)).strip().lower()
             if ans in cfg.AGREE:
                 try:
                     data = json.loads(Path(self.session_memory).read_text(errors = 'replace', encoding = 'utf-8'))
                 except (OSError, json.JSONDecodeError) as e:
                     if cfg.ui == 'zh':
-                        print(f'[加载失败]: 无法读取会话记录: {e}，开始新对话')
+                        print(C.err(f'[加载失败]: 无法读取会话记录: {e}，开始新对话'))
                     else:
-                        print(f'[load error]: cannot load memory: {e}, start a new conversation')
+                        print(C.err(f'[load error]: cannot load memory: {e}, start a new conversation'))
                     return self.message
                 self.message = data
                 return self.message
@@ -69,11 +70,11 @@ class SlingAgent:
             data = json.dumps(self.message, indent = 2, ensure_ascii=False)
             _atomic_write(Path(self.session_memory), data)
         except (TypeError, ValueError, OSError) as e:
-            print(f'[save failed]: cannot save the memory: {e}')
+            print(C.err(f'[save failed]: cannot save the memory: {e}'))
             return
 
         if not quiet:
-            print(f'[save successfully!]')
+            print(C.ok('[save successfully!]'))
         return
 
     def _request_agent(self, client: OpenAI, cfg = CONFIG):
@@ -90,19 +91,19 @@ class SlingAgent:
             for d in e:
                 if d.type == 'content.delta':
                     if streaming:
-                        print(d.delta, end = '', flush = True)
+                        print(C.answer(d.delta), end = '', flush = True)
                         self.printed += d.delta
                         continue
 
                     buffer += d.delta
                     n = min(len(buffer), len(self.printed))
                     if buffer[:n] != self.printed[:n]:
-                        print('\n---- [connection lost, the text above is useless] ----')
-                        print(buffer, end = '', flush = True)
+                        print(C.err('\n---- [connection lost, the text above is useless] ----'))
+                        print(C.err(buffer), end = '', flush = True)
                         self.printed = buffer
                         streaming = True
                     elif len(buffer) > len(self.printed):
-                        print(buffer[len(self.printed):], end = '', flush = True)
+                        print(C.answer(buffer[len(self.printed):]), end = '', flush = True)
                         self.printed = buffer
                         streaming = True
                 if d.type == 'chunk':
@@ -113,7 +114,7 @@ class SlingAgent:
                         res = getattr(d.chunk.choices[0].delta, 'reasoning_content', None)
                         if res:
                             reasoning += res
-                            print(res, end = '', flush = True)
+                            print(C.dim(res), end = '', flush = True)
                 if d.type == 'tool_calls.function.arguments.delta':
                     pass
 
@@ -134,9 +135,9 @@ class SlingAgent:
             # re-sent in the next round's history.
             response.choices[0].message.role = 'assistant'
         if not streaming and self.printed:
-            print(f'\n--- [reconnection lost, the context above is useless] ----')
+            print(C.err('\n--- [reconnection lost, the context above is useless] ----'))
             if buffer:
-                print(buffer, end = '', flush = True)
+                print(C.err(buffer), end = '', flush = True)
             self.printed = buffer
         self.last_reasoning = reasoning
         return response, truncated
@@ -182,7 +183,7 @@ class SlingAgent:
                         last_prompt = self.last_prompt_tokens
                         prompt_total += self.last_prompt_tokens
                         completion_total += getattr(com_degree, 'completion_tokens', 0) or 0
-                    print(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {getattr(com_degree, 'completion_tokens', 0)} [TRUNCATED]')
+                    print(C.dim(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {getattr(com_degree, 'completion_tokens', 0)} [TRUNCATED]'))
                     self._save_memory(quiet=True)
                     continue
                 if response.usage:
@@ -190,7 +191,7 @@ class SlingAgent:
                     last_prompt = response.usage.prompt_tokens
                     prompt_total += response.usage.prompt_tokens
                     completion_total += response.usage.completion_tokens
-                    print(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {response.usage.completion_tokens}')
+                    print(C.dim(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {response.usage.completion_tokens}'))
                 message = response.choices[0].message
                 if message.tool_calls:
                     print()
@@ -205,7 +206,7 @@ class SlingAgent:
                             if res.ok:
                                 ok += 1
                                 if tool_call.function.name == 'run_todo':
-                                    print(f'\n-=-=-=-=-= Todo List -=-=-=-=-=\n{res.content}')
+                                    print(C.tool(f'\n-=-=-=-=-= Todo List -=-=-=-=-=\n') + res.content)
                             else:
                                 by_tag[res.tag] = by_tag.get(res.tag, 0) + 1
                             self.message.append(
@@ -226,15 +227,15 @@ class SlingAgent:
             else:
                 outcome = OUTCOME.EXHAUSTED
                 self._save_memory(quiet=True)
-                print(f'[agent done]: the agnet run out of the turn for the actions')
+                print(C.warn('[agent done]: the agnet run out of the turn for the actions'))
         except KeyboardInterrupt:
             outcome = OUTCOME.INTERRUPTED
-            print(f'[intterupted]: the action was intterupted')
+            print(C.warn('[intterupted]: the action was intterupted'))
             self._save_memory(quiet=True)
         except Exception as e:
             outcome = OUTCOME.ERROR
             err = f'{type(e).__name__}:{e}'
-            print(f'[run failed]: agent run failed: {err}')
+            print(C.err(f'[run failed]: agent run failed: {err}'))
             self._save_memory(quiet=True)
         return Result(
             outcome = outcome,
@@ -274,13 +275,13 @@ class SlingAgent:
             'max_turns_main': cfg.max_turns_main,
             **asdict(result)
         }
-        print(f'{MARK}{json.dumps(payload, ensure_ascii=False)}')
+        print(C.dim(f'{MARK}{json.dumps(payload, ensure_ascii=False)}'))
         if path:
             try:
                 p = Path(path)
                 _atomic_write(p, json.dumps(payload, indent=2, ensure_ascii=False))
             except OSError as e:
-                print(f'[dump failed]: {e}')
+                print(C.err(f'[dump failed]: {e}'))
         return
                                             
     def run(self, cfg = CONFIG) -> None:
@@ -293,25 +294,25 @@ class SlingAgent:
         pending_exits = False
         while True:
             try:
-                user_input = input("\n请输入你的任务 -> " if cfg.ui == 'zh'
-                                   else "\nPlease enter your command -> ")
+                user_input = input(C.prompt("\n请输入你的任务 -> " if cfg.ui == 'zh'
+                                             else "\nPlease enter your command -> "))
             except KeyboardInterrupt:
                 if not pending_exits:
-                    print('再按一次 Ctrl+C 退出程序' if cfg.ui == 'zh'
-                          else 'Please click ctrl+c again to exit the program ')
+                    print(C.warn('再按一次 Ctrl+C 退出程序' if cfg.ui == 'zh'
+                                 else 'Please click ctrl+c again to exit the program '))
                     pending_exits = True
                     continue
-                print('\n再见！' if cfg.ui == 'zh' else '\nBye!')
+                print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 self._save_memory(quiet = True)
                 break
             except EOFError:
-                print('\n再见！' if cfg.ui == 'zh' else '\nBye!')
+                print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 self._save_memory(quiet = True)
                 break
 
             if user_input.strip().lower() in ['quit', 'exit', 'bye']:
                 self._save_memory()
-                print('\n再见！' if cfg.ui == 'zh' else '\nBye!')
+                print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 break
 
             self.message.append(
@@ -321,12 +322,12 @@ class SlingAgent:
             executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
             result = self._run_turn(client, executer, cfg = cfg)
             self._save_memory(quiet=True)
-            print(
+            print(C.dim(
                 f'[outcome]: {result.outcome}, [calls]: {result.calls}, [turns]: {result.turns}, [ok]: {result.ok}'
                 f'[calls_tool]: {result.calls_by_tool}, [failed]: {result.failed_by_tag}'
                 f'[last_prompt]: {result.last_prompt}, [last_prompt_tokens]: {result.prompt_total}, [completion_tokens]: {result.completion_total}'
                 f'[wall]: {result.wall}'
                 f'[err]: {result.err}'
-            )
+            ))
         return
                 

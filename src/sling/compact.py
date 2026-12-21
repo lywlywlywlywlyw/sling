@@ -5,6 +5,7 @@ from pathlib import Path
 from openai import OpenAI
 
 from sling.config import CONFIG
+from sling.config import C
 from sling.retry_request import retry_call
 
 class CompactContent:
@@ -75,7 +76,7 @@ Please summarize those conversation history into a working summary report, follo
         old = message[1:cut]
         user_prompt = self._get_user(old, cfg = cfg)
         start = time.time()
-        print(f'[compact content]: compacting the content....')
+        print(C.warn('[compact content]: compacting the content....'))
         try:
             response = retry_call(lambda: self._request_agent(client, user_prompt, cfg = cfg), cfg = cfg)
             if session_path is not None:
@@ -84,13 +85,13 @@ Please summarize those conversation history into a working summary report, follo
                     with open(hist, 'a', encoding = 'utf-8') as f:
                         f.write(json.dumps({'ts': time.time(), 'removed': old}, ensure_ascii=False) + '\n')
                 except Exception as e:
-                    print(f'[compact content]: history dump failed: {type(e).__name__}: {e}')
+                    print(C.err(f'[compact content]: history dump failed: {type(e).__name__}: {e}'))
             message_new = self._compact_text(cut, response, message, cfg = cfg)
         except Exception as e:
-            print(f'[compact content]: compact failed: {type(e).__name__}: {e}, skip this round')
+            print(C.err(f'[compact content]: compact failed: {type(e).__name__}: {e}, skip this round'))
             return message
         end = time.time() -start
-        print(f'[compact content]: compact done -- {end:.1f}s')
+        print(C.ok(f'[compact content]: compact done -- {end:.1f}s'))
         return message_new
 
 

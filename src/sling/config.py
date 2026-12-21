@@ -1,4 +1,5 @@
 import os
+import sys
 import fnmatch
 
 from pathlib import Path
@@ -57,6 +58,7 @@ class Config:
 
     compact_limit: int = 300000
     recent_keep: int = 20
+    color: bool = True
 
     AGREE: frozenset = frozenset(
         {
@@ -255,6 +257,79 @@ O2. run_subagent (explore_agent, coding_agent, planning_agent): use it when a su
         }
 
 
+ANSI = {
+    'red': '\033[31m',
+    'yellow': '\033[33m',
+    'green': '\033[32m',
+    'cyan': '\033[36m',
+    'white': '\033[97m',
+    'dim': '\033[90m',
+    'bold': '\033[1m',
+}
+RESET = '\033[0m'
+
+
+def color_enabled(cfg) -> bool:
+    """TTY only, unless forced on; NO_COLOR / SLING_NO_COLOR opt out (any value)."""
+    if 'NO_COLOR' in os.environ or 'SLING_NO_COLOR' in os.environ:
+        return False
+    if os.environ.get('FORCE_COLOR'):
+        return True
+    return bool(cfg.color) and sys.stdout.isatty()
+
+
+class C:
+    """Semantic colorizer. All accessors honor the live module CONFIG."""
+
+    @staticmethod
+    def on(name: str) -> str:
+        from sling.config import CONFIG
+        return ANSI[name] if color_enabled(CONFIG) else ''
+
+    @staticmethod
+    def reset() -> str:
+        from sling.config import CONFIG
+        return RESET if color_enabled(CONFIG) else ''
+
+    @staticmethod
+    def err(text: str) -> str:
+        return C.on('red') + text + C.reset()
+
+    @staticmethod
+    def warn(text: str) -> str:
+        return C.on('yellow') + text + C.reset()
+
+    @staticmethod
+    def ok(text: str) -> str:
+        return C.on('green') + text + C.reset()
+
+    @staticmethod
+    def tool(text: str) -> str:
+        return C.on('cyan') + text + C.reset()
+
+    @staticmethod
+    def dim(text: str) -> str:
+        return C.on('dim') + text + C.reset()
+
+    @staticmethod
+    def answer(text: str) -> str:
+        """Model reply: bright white, distinct from dim stats lines."""
+        return C.on('white') + text + C.reset()
+
+    @staticmethod
+    def prompt(text: str) -> str:
+        # bold + yellow for interactive prompts
+        return C.on('bold') + C.on('yellow') + text + C.reset()
+
+    @staticmethod
+    def failed_tail(text: str) -> str:
+        """The " -> Failed xxx" part of a tool line."""
+        idx = text.rfind(' -> Failed')
+        if idx < 0:
+            return text
+        return text[:idx] + C.err(text[idx:])
+
+
 def build_config(cli_model: str|None = None, cli_provider: str|None = None) -> Config:
     model = cli_model or os.environ.get('SLING_MODEL')
     if cli_provider:
@@ -274,6 +349,12 @@ def build_config(cli_model: str|None = None, cli_provider: str|None = None) -> C
     overrides.update(provider=provider, api_key_env=os.environ.get(
         'SLING_API_KEY_ENV', f'{provider.upper()}_API_KEY'))
     overrides['ui'] = os.environ.get('SLING_UI', 'en').lower()
+    # color: default on for TTY; NO_COLOR/SLING_NO_COLOR force off,
+    # FORCE_COLOR forces on even when piped
+    if 'NO_COLOR' in os.environ or 'SLING_NO_COLOR' in os.environ:
+        overrides['color'] = False
+    elif 'FORCE_COLOR' in os.environ:
+        overrides['color'] = True
     if provider == 'openai':
         overrides.update(
             model_main='gpt-4.1', model_sub='gpt-4.1',
@@ -327,7 +408,6 @@ def rebind_config(cli_model: str|None = None, cli_provider: str|None = None) -> 
     new_cfg = build_config(cli_model, cli_provider)
     if not new_cfg.api_key:
         raise RuntimeError(f'[api error]: set {new_cfg.api_key_env} or SLING_API_KEY')
-    import sys
     this = sys.modules[__name__]
     this.CONFIG = new_cfg
     for name, mod in sys.modules.items():
