@@ -260,6 +260,48 @@ class ModelPicker(ModalScreen[str]):
         self.dismiss(None)
 
 
+class ConfirmDelete(ModalScreen[bool]):
+    """Confirmation dialog for deleting a session."""
+
+    BINDINGS = [("escape", "cancel", "Cancel"), ("delete", "confirm", "Delete")]
+
+    def __init__(self, title: str):
+        super().__init__()
+        self.session_title = title
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="approval"):
+            yield Label("DELETE SESSION", id="approval-heading")
+            yield Static(self.session_title, id="approval-tool", markup=False)
+            yield Static("The conversation file will be removed permanently.", id="approval-hint")
+            with Horizontal(id="approval-buttons"):
+                yield Button("Cancel · Esc", id="deny")
+                yield Button("Delete", variant="error", id="allow")
+
+    def on_mount(self) -> None:
+        self.query_one("#deny", Button).focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        self.dismiss(event.button.id == "allow")
+
+    def action_confirm(self) -> None:
+        self.dismiss(True)
+
+    def action_cancel(self) -> None:
+        self.dismiss(False)
+
+
+class SessionList(OptionList):
+    """Sidebar session list; Delete deletes the highlighted session."""
+
+    BINDINGS = [Binding("delete", "delete_session", "Delete")]
+
+    def action_delete_session(self) -> None:
+        # The delete flow (guard, confirm dialog, disk) lives on the App so it
+        # can touch sessions/workers; the widget only forwards the keystroke.
+        self.app.action_delete_session()
+
+
 class SlingApp(App):
     TITLE = "sling"
     ENABLE_COMMAND_PALETTE = False
@@ -353,7 +395,7 @@ class SlingApp(App):
         with Horizontal(id="body"):
             with Vertical(id="sidebar"):
                 yield Label("SESSIONS")
-                yield OptionList(id="sessions")
+                yield SessionList(id="sessions")
             with Vertical(id="main"):
                 yield VerticalScroll(id="feed")
                 with Horizontal(id="composer"):
@@ -483,6 +525,56 @@ class SlingApp(App):
         self.session_path, self.session = path, data
         self.session["messages"] = paired_history(data["messages"])
         await self.render_session()
+
+    def action_delete_session(self) -> None:
+        """Delete the highlighted session from the sidebar (Delete key)."""
+        if self.busy:
+            self.notify("Cancel the running task before deleting sessions.")
+            return
+        panel = self.query_one("#sidebar")
+        if not panel.display:
+            return
+        widget = self.query_one("#sessions", OptionList)
+        if not widget.options:
+            self.notify("No sessions to delete.")
+            return
+        index = widget.highlighted
+        if index is None:
+            # Nothing highlighted yet: treat as "the top (most recent) session".
+            index = 0
+            widget.highlighted = 0
+        stem = list(self.paths)[index] if index < len(self.paths) else None
+        if stem is None:
+            return
+        path = self.paths[stem]
+
+        def on_confirm(confirmed: bool | None) -> None:
+            if not confirmed:
+                return
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as error:
+                self.notify(str(error), title="Delete failed", severity="error")
+                return
+            if self.session_path and self.session_path.resolve() == path.resolve():
+                # Deleted the open session: move to the most recent one, or a fresh blank.
+                self.session_path, self.session, self.dirty = None, None, False
+                remaining = sorted(self.sessions_dir.glob("*.json"),
+                                   key=lambda p: p.stat().st_mtime, reverse=True)
+                if remaining:
+                    self.run_worker(self.load_session(remaining[0]), exclusive=True)
+                else:
+                    self.run_worker(self.action_new_session(), exclusive=True)
+            self.refresh_sessions()
+            self.notify(f"Session deleted: {path.stem}")
+
+        dialog_title = stem
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            dialog_title = data.get("title") or stem
+        except (OSError, ValueError):
+            pass
+        self.push_screen(ConfirmDelete(str(dialog_title)), on_confirm)
 
     async def render_session(self) -> None:
         feed = self.query_one("#feed", VerticalScroll)
