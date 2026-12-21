@@ -839,6 +839,10 @@ def main() -> None:
         agent_worker()
     else:
         from dotenv import load_dotenv
+        from sling.credentials import apply_credentials
+        # sling login credentials first, so they sit above the project .env
+        # (load_dotenv never overrides variables that are already set)
+        apply_credentials()
         # Workspace .env first (project-specific keys), then the package's own
         # env resolution (find_dotenv in sling.config) as fallback.
         load_dotenv(ROOT / ".env")

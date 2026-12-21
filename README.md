@@ -36,15 +36,26 @@ uv sync --locked
 
 ## Quick start
 
-Set an API key, then launch:
+Store your API settings once, then launch:
 
 ```sh
-export SLING_API_KEY="your-api-key"
+sling login                  # prompts for the key (hidden input)
+sling status                 # shows which source the key comes from
 uv run --locked sling        # REPL
-sling-tui                # TUI
+sling-tui                    # TUI
 ```
 
-Or put configuration in `.env` at the project root:
+`sling login` accepts flags for non-interactive setup:
+
+```sh
+sling login --key rc-... --provider openai \
+            --base-url https://your-endpoint/v1 --model GLM-5.3-Flash
+```
+
+Everything is stored in `~/.sling/credentials.json` (outside any project, so
+it never ends up in a repository). `sling logout` removes it.
+
+Alternatively, use the environment or a `.env` file at the project root:
 
 ```ini
 SLING_PROVIDER=openai
@@ -52,6 +63,9 @@ SLING_BASE_URL=https://your-endpoint/v1
 SLING_MODEL=GLM-5.3-Flash
 SLING_API_KEY=your-key
 ```
+
+Key precedence: real environment variables > `sling login` credentials >
+`.env`. `sling status` reports the source currently in effect.
 
 `SLING_PROVIDER` is `deepseek` (default) or `openai` (any OpenAI-compatible
 endpoint). Run `uv run --locked sling --help` for `--task`, `--model`,

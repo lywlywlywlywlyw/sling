@@ -216,7 +216,14 @@ O2. run_subagent (explore_agent, coding_agent, planning_agent): use it when a su
 
     @property
     def api_key(self) -> str|None:
-        return os.environ.get('SLING_API_KEY') or os.environ.get(self.api_key_env)
+        # Priority: SLING_API_KEY > provider key env (real env or .env via
+        # load_dotenv) > sling login credentials. The entrypoints run
+        # apply_credentials() before .env is loaded, which promotes the stored
+        # key into SLING_API_KEY so it outranks .env; this stored fallback only
+        # covers processes that skipped that step.
+        from sling.credentials import load_credentials
+        stored = (load_credentials() or {}).get('api_key')
+        return os.environ.get('SLING_API_KEY') or os.environ.get(self.api_key_env) or stored
 
     def request_options(self, sub: bool = False) -> dict:
         options = {'model': self.model_sub if sub else self.model_main}

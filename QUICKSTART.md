@@ -10,7 +10,7 @@
 ```powershell
 cd D:\workplace\sling
 uv sync --locked          # 建 .venv 并装锁定依赖（只需一次）
-notepad .env              # 写入：DEEPSEEK_API_KEY=sk-你的key
+uv run --locked sling login   # 存 key 到 ~/.sling/credentials.json（推荐）
 uv run --locked sling
 ```
 
@@ -41,15 +41,33 @@ uv sync --locked
 - 成功标志：最后出现 `Installed 20 packages`（重复执行时显示 `Audited`）
 - uv 把进度写在 **stderr**，PowerShell 可能渲染成红色，**这不是错误**
 
-## 2. 填 API Key（二选一）
+## 2. 填 API Key（三选一）
 
-**方式 A：环境变量**（只对当前窗口有效）
+**方式 A：`sling login`（推荐，存一次到处可用）**
+
+```powershell
+uv run --locked sling login
+```
+
+按提示输入 key（**隐藏输入，不回显**），存到 `C:\Users\你\.sling\credentials.json`。
+也可以一行写完（适合脚本）：
+
+```powershell
+uv run --locked sling login --key "rc-你的key" --provider openai `
+    --base-url "https://developer.amd.com.cn/radeon/api/v1" --model "GLM-5.3-Flash"
+```
+
+- key 存在**用户主目录**，不在项目文件夹里，永远不会误传到 GitHub
+- 查看当前 key 来自哪里：`sling status`；删除：`sling logout`
+- 换 key 只需重新跑一次 `sling login`
+
+**方式 B：环境变量**（只对当前窗口有效）
 
 ```powershell
 $env:DEEPSEEK_API_KEY = "sk-你的key"
 ```
 
-**方式 B：`.env` 文件**（推荐，每次启动自动读取）
+**方式 C：`.env` 文件**（每次启动自动读取）
 
 ```powershell
 notepad .env
@@ -59,12 +77,13 @@ notepad .env
 DEEPSEEK_API_KEY=sk-你的key
 ```
 
+> **优先级**：真实环境变量 > `sling login` 凭证 > `.env`。
 > `.env` 已被 `.gitignore` 排除，不会入库。
 > 程序用 `find_dotenv(usecwd=True)`，从**当前所在目录**向上查找 `.env`。
 >
 > ⚠️ 实测提醒：它会一路向上找。本项目已在 `D:\workplace\sling\.env` 里填过 key，
 > 所以在 `sling` 目录下运行**不设任何变量也能读到**（就近目录的 `.env` 优先）。
-> key 只需要放在 `D:\workplace\sling\.env` 这一处。
+> 用了 `sling login` 之后，建议把 `.env` 里的 key 行删掉，避免两处维护。
 
 ## 3. 三种入口
 
