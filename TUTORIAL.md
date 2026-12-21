@@ -1,6 +1,6 @@
 # sling 全场景图解教程（Windows 实测版）
 
-> 本文每个场景都先在本机 **真实跑一遍**：命令在 `D:\easycode\sling` 下的
+> 本文每个场景都先在本机 **真实跑一遍**：命令在 `D:\workplace\sling` 下的
 > PowerShell 中执行，捕获终端输出（API Key 打码），再渲染成下图。
 > 截图文件在 [`docs_assets/img/`](docs_assets/img/)，原始输出在 [`docs_assets/raw/`](docs_assets/raw/)。
 >
@@ -15,7 +15,7 @@
 先确认 uv、Python、9 个工具都正常：
 
 ```powershell
-cd D:\easycode\sling
+cd D:\workplace\sling
 uv --version
 uv run --locked python -c "import sys; print('python', sys.version.split()[0]); from sling.tool.box import TOOLS; print('tools registered:', len(TOOLS))"
 ```
@@ -446,7 +446,7 @@ DeepSeek 档默认阈值 30 万 token，正常使用几乎碰不到；**AMD / Op
 ## 附录：这些截图是怎么来的
 
 ```powershell
-cd D:\easycode\sling
+cd D:\workplace\sling
 
 # 1) 重跑全部 29 个场景，真实输出存进 docs_assets/raw/*.json
 #    （默认走 DeepSeek；加 raw_env 的场景直接用项目的 .env / AMD 配置）

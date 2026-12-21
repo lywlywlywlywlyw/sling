@@ -1,6 +1,6 @@
 # sling 快速启动（Windows 实测版）
 
-> 本文所有命令都在 `D:\easycode\sling` 下、PowerShell 中**实际执行过**：
+> 本文所有命令都在 `D:\workplace\sling` 下、PowerShell 中**实际执行过**：
 > uv 0.13.13 / Python 3.12.16 / Docker 28.5.1。
 > 其中包含一次**真实调用 DeepSeek 并成功返回**（见第 4 节），不是只写没验证。
 > 上游 `README.md` 面向 macOS 与 Linux，Windows 有几处差异，见 [第 6 节](#6-windows-已知限制实测)。
@@ -8,7 +8,7 @@
 ## 一分钟版
 
 ```powershell
-cd D:\easycode\sling
+cd D:\workplace\sling
 uv sync --locked          # 建 .venv 并装锁定依赖（只需一次）
 notepad .env              # 写入：DEEPSEEK_API_KEY=sk-你的key
 uv run --locked sling
@@ -19,7 +19,7 @@ uv run --locked sling
 ## 0. 环境自检
 
 ```powershell
-cd D:\easycode\sling
+cd D:\workplace\sling
 uv --version
 docker --version
 ```
@@ -62,9 +62,9 @@ DEEPSEEK_API_KEY=sk-你的key
 > `.env` 已被 `.gitignore` 排除，不会入库。
 > 程序用 `find_dotenv(usecwd=True)`，从**当前所在目录**向上查找 `.env`。
 >
-> ⚠️ 实测提醒：它会一路向上找。你已经在 `D:\easycode\.env` 里填过 key，
+> ⚠️ 实测提醒：它会一路向上找。本项目已在 `D:\workplace\sling\.env` 里填过 key，
 > 所以在 `sling` 目录下运行**不设任何变量也能读到**（就近目录的 `.env` 优先）。
-> 想让这个项目用独立的 key，就在 `D:\easycode\sling\.env` 放一份。
+> key 只需要放在 `D:\workplace\sling\.env` 这一处。
 
 ## 3. 三种入口
 
@@ -91,7 +91,7 @@ uv run --locked sling --task "read README.md then summarize it in two sentences.
 未填有效 key 时（实测输出，说明请求确实发到了 DeepSeek）：
 
 ```
-[sling]: profile = local, work_space = D:\easycode\sling, guard = True/True, turns = 50, wall = None
+[sling]: profile = local, work_space = D:\workplace\sling, guard = True/True, turns = 50, wall = None
 [run failed]: agent run failed: AuthenticationError: Error code: 401 - ...
 ####SLING_RUN####{"profile": "local", "model": "deepseek-v4-flash", "outcome": "error", ...}
 ```
@@ -103,7 +103,7 @@ uv run --locked sling --task "Reply with the single word PONG and nothing else. 
 ```
 
 ```
-[sling]: profile = local, work_space = D:\easycode\sling, guard = True/True, turns = 50, wall = None
+[sling]: profile = local, work_space = D:\workplace\sling, guard = True/True, turns = 50, wall = None
 PONG[ctx]: 3334 / 300000 tokens, out 3
 ####SLING_RUN####{"profile": "local", "model": "deepseek-v4-flash", "thinking": "enabled",
   "outcome": "completed", "calls": 0, "turns": 1, "ok": 0, "last_prompt": 3334,
@@ -115,7 +115,7 @@ PONG[ctx]: 3334 / 300000 tokens, out 3
 带工具调用的一次（实测，`read_file` 被真正执行）：
 
 ```
-[sling]: profile = local, work_space = D:\easycode\sling, guard = True/True, turns = 50, wall = None
+[sling]: profile = local, work_space = D:\workplace\sling, guard = True/True, turns = 50, wall = None
 I'll read the README first.[ctx]: 3328 / 300000 tokens, out 47
 
 read_file: {"file_path": "README.md"}
@@ -219,7 +219,7 @@ uv run --script tui.py --demo
 
 > ⚠️ 一个重要设计：这个项目在 **import 阶段**就校验 key，没有 key 会直接
 > `RuntimeError: [api error]: set DEEPSEEK_API_KEY ...`。
-> 上面命令现在能跑，是因为它读到了上层的 `D:\easycode\.env`；
+> 上面命令现在能跑，是因为它读到了就近的 `D:\workplace\sling\.env`；
 > 把那个文件删掉，连 `--help` 都会失败 —— 这是它的设计，不是你装错了。
 > （实测：设 `$env:PYTHON_DOTENV_DISABLED = "1"` 即可复现该报错。）
 
