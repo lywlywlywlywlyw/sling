@@ -40,11 +40,13 @@ def run_agent(args) -> None:
         object.__setattr__(cfg, 'color', True)
 
     agent = SlingAgent(TOOLS, cfg = cfg)
-    from sling.config import C as _C
-    print(_C.dim(f'[sling]: profile = {cfg.profile}, model = {cfg.model_main}, work_space = {cfg.work_space}, guard = {cfg.guard_read}/{cfg.guard_write}, turns = {cfg.max_turns_main}, wall = {cfg.wall_budget}'))
     if not args.task:
+        # the REPL draws its own welcome banner; the one-liner stays for
+        # --task so telemetry consumers keep a stable first line
         agent.run(cfg = cfg)
         return
+    from sling.config import C as _C
+    print(_C.dim(f'[sling]: profile = {cfg.profile}, model = {cfg.model_main}, work_space = {cfg.work_space}, guard = {cfg.guard_read}/{cfg.guard_write}, turns = {cfg.max_turns_main}, wall = {cfg.wall_budget}'))
 
     result = agent.run_task(args.task, cfg = cfg)
     agent.dump_run(result, args.task, args.telemetry_out, cfg = cfg)

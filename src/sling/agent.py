@@ -312,8 +312,56 @@ class SlingAgent:
                 print(C.err(f'[dump failed]: {e}'))
         return
                                             
+    def _handle_slash(self, text: str, client: OpenAI, cfg = CONFIG) -> bool:
+        """Intercept /commands so they reach the model as instructions, not
+        chat. Returns True when the input was handled locally."""
+        if not text.startswith('/'):
+            return False
+        command, _, argument = text.partition(' ')
+        command = command.lower()
+
+        if command in ('/model', '/m'):
+            if argument.strip():
+                self._switch_model(argument.strip(), cfg = cfg)
+            else:
+                from sling.models import pick_model
+                choice = pick_model(cfg)
+                if choice:
+                    self._switch_model(choice, cfg = cfg)
+            return True
+
+        if command in ('/help', '/h', '/?'):
+            zh = cfg.ui == 'zh'
+            print(C.ok('/model [name]' + ('  查看或切换模型（不带名字时打开列表）'
+                                          if zh else '  show or switch the model (list when unnamed)')))
+            print(C.ok('/new' + ('  开始新会话（清空历史）' if zh else '  start a fresh conversation')))
+            print(C.ok('/help' + ('  显示这些命令' if zh else '  show these commands')))
+            print(C.ok('/quit' + ('  退出（quit/exit 也行）' if zh else '  leave (quit/exit work too)')))
+            return True
+
+        if command == '/new':
+            self.message = list(self.system)
+            self.last_prompt_tokens = 0
+            self._save_memory(quiet = True)
+            print(C.ok('新会话已开始。' if cfg.ui == 'zh' else 'Started a fresh conversation.'))
+            return True
+
+        print(C.warn(command + ('  不是可用命令，试试 /help' if cfg.ui == 'zh'
+                                else ' is not a command; try /help')))
+        return True
+
+    def _switch_model(self, name: str, cfg = CONFIG) -> None:
+        """Switch the model for the rest of this session and rebind CONFIG."""
+        from sling import config as config_mod
+        new_cfg = config_mod.rebind_config(cli_model = name,
+                                           cli_provider = cfg.provider)
+        object.__setattr__(new_cfg, 'ui', cfg.ui)
+        print(C.ok(f'model -> {new_cfg.model_main}'))
+
     def run(self, cfg = CONFIG) -> None:
+        from sling.banner import print_banner
         self.message = self._load_memory(cfg = cfg)
+        print_banner(cfg)
         client = OpenAI(
             api_key = cfg.api_key,
             base_url = cfg.base_url,
@@ -338,10 +386,13 @@ class SlingAgent:
                 self._save_memory(quiet = True)
                 break
 
-            if user_input.strip().lower() in ['quit', 'exit', 'bye']:
+            if user_input.strip().lower() in ['quit', 'exit', 'bye', '/quit', '/exit']:
                 self._save_memory()
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 break
+
+            if self._handle_slash(user_input.strip(), client, cfg = cfg):
+                continue
 
             self.message.append(
                 {'role': 'user', 'content': user_input}
@@ -351,11 +402,10 @@ class SlingAgent:
             result = self._run_turn(client, executer, cfg = cfg)
             self._save_memory(quiet=True)
             print(C.dim(
-                f'[outcome]: {result.outcome}, [calls]: {result.calls}, [turns]: {result.turns}, [ok]: {result.ok}'
-                f'[calls_tool]: {result.calls_by_tool}, [failed]: {result.failed_by_tag}'
-                f'[last_prompt]: {result.last_prompt}, [last_prompt_tokens]: {result.prompt_total}, [completion_tokens]: {result.completion_total}'
-                f'[wall]: {result.wall}'
-                f'[err]: {result.err}'
+                f'[outcome]: {result.outcome}, [calls]: {result.calls}, [turns]: {result.turns}, [ok]: {result.ok} '
+                f'[calls_tool]: {result.calls_by_tool}, [failed]: {result.failed_by_tag}\n'
+                f'[last_prompt]: {result.last_prompt}, [prompt_total]: {result.prompt_total}, '
+                f'[completion_tokens]: {result.completion_total}, [wall]: {result.wall:.2f}s, [err]: {result.err}'
             ))
         return
                 
