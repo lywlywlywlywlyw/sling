@@ -134,3 +134,21 @@ def test_legacy_sling_json_is_migrated(agent, capsys):
     data = json.loads(b.session_memory.read_text(encoding="utf-8"))
     assert data["version"] == 1 and data["messages"][1]["content"] == "你好"
     assert "你好" in data["title"]
+
+
+def test_declined_memory_gets_a_fresh_file(agent, capsys, monkeypatch):
+    """Regression: answering 'no' to the continue prompt used to keep writing
+    to the old session file, overwriting the kept conversation."""
+    a, cfg, tmp = agent
+    old = make_session(tmp / "sessions" / "old.json", "Kept chat", "precious")
+    a.session_memory = old
+    import builtins
+    monkeypatch.setattr(builtins, "input", lambda *a, **k: "no")
+    a._load_memory(cfg=cfg)
+    assert a.session_memory != old, "must start a fresh file, not the kept one"
+    a.message.append({"role": "user", "content": "brand new talk"})
+    a._save_memory(quiet=True)
+    kept = json.loads(old.read_text(encoding="utf-8"))
+    assert kept["messages"] == [{"role": "user", "content": "precious"}]
+    fresh = json.loads(a.session_memory.read_text(encoding="utf-8"))
+    assert fresh["messages"][-1]["content"] == "brand new talk"

@@ -121,6 +121,11 @@ class SlingAgent:
                 # both the bare-list legacy shape and the store wrapper work
                 self.message = data.get('messages', data) if isinstance(data, dict) else data
                 return self.message
+            # declined: keep the old file intact and start a fresh one, so the
+            # next save cannot overwrite the conversation the user kept
+            print(C.dim(('已保留原会话，本次为全新对话。' if cfg.ui == 'zh'
+                         else 'Keeping the old session; this run starts fresh.')))
+            self.session_memory = self._fresh_session_path(cfg = cfg)
         return self.message
 
     def _save_memory(self, quiet: bool = False,  cfg = CONFIG) -> None:
