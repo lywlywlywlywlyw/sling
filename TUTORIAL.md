@@ -135,9 +135,9 @@ uv run --locked sling --task "Do these steps: 1) read README.md and tell me its 
 ## 4. 入口 C：TUI 全屏界面
 
 ```powershell
-uv run --script tui.py            # 正常启动（读 .env 的 key）
-uv run --script tui.py --demo     # 离线演示，不需要 key、不产生费用
-uv run --script tui.py --help
+sling-tui            # 正常启动（读 .env 的 key）
+sling-tui --demo     # 离线演示，不需要 key、不产生费用
+sling-tui --help
 ```
 
 ![TUI 帮助](docs_assets/img/tui_help.png)

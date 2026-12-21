@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sling"
-version = "0.1.0"
-description = "A minimal Python coding-agent harness"
+version = "0.2.0"
+description = "A small, readable coding-agent harness with a terminal UI"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -13,13 +13,15 @@ dependencies = [
     "httpx==0.28.1",
     "pydantic==2.13.4",
     "python-dotenv==1.2.2",
+    "textual==8.2.8",
 ]
 
 [project.urls]
-Repository = "https://github.com/sling/sling"
+Repository = "https://github.com/lywlywlywlywlyw/sling"
 
 [project.scripts]
 sling = "sling.main:main"
+sling-tui = "sling.tui:main"
 
 [dependency-groups]
 dev = ["ruff>=0.6"]
@@ -29,6 +31,15 @@ packages = ["src/sling"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/sling", "pyproject.toml", "README.md"]
+
+[tool.hatch.build]
+exclude = [
+    "/.cache",
+    "/.pytest_cache",
+    "/.local",
+    "/docs_assets",
+    "/.venv",
+]
 
 [tool.ruff]
 line-length = 100

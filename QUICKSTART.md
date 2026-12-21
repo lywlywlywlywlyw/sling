@@ -72,12 +72,12 @@ DEEPSEEK_API_KEY=sk-你的key
 | --- | --- | --- |
 | **交互 REPL** | `uv run --locked sling` | 危险工具会逐次征求同意；`quit` / `exit` / `bye` 退出 |
 | **单次任务** | `uv run --locked sling --task "把 README 里的工具整理成表格" --telemetry-out run.json` | 无人值守，结束时输出一行结构化 JSON |
-| **TUI** | `uv run --script tui.py` | 全屏界面；加 `--demo` 可**不填 key** 直接看 |
+| **TUI** | `sling-tui` | 全屏界面；加 `--demo` 可**不填 key** 直接看 |
 
 **第一次建议先跑 TUI demo** —— 不需要 key、不产生费用，能立刻看到界面长什么样：
 
 ```powershell
-uv run --script tui.py --demo
+sling-tui --demo
 ```
 
 想先花几分钱试试真实效果，用这道**只读、不跑命令**的小题（实测约 0.02 元）：
@@ -209,10 +209,10 @@ uv run --locked sling --help
 uv run --locked python -c "from sling.tool.box import TOOLS; print(len(TOOLS))"
 
 # 3) TUI 入口可用
-uv run --script tui.py --help
+sling-tui --help
 
 # 4) 无 key 也能看界面
-uv run --script tui.py --demo
+sling-tui --demo
 ```
 
 这前三条与项目 CI 里的离线检查等价，全过说明装好了。

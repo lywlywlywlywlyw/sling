@@ -1,11 +1,3 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = [
-#   "textual==8.2.8", "openai==2.45.0", "httpx==0.28.1",
-#   "pydantic==2.13.4", "python-dotenv==1.2.2",
-# ]
-# ///
-
 from __future__ import annotations
 
 import argparse
@@ -21,6 +13,7 @@ import uuid
 from dataclasses import asdict, replace
 from pathlib import Path
 from types import SimpleNamespace
+import platform
 
 from rich.text import Text
 from textual.app import App, ComposeResult
@@ -30,9 +23,29 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Collapsible, Footer, Input, Label, OptionList, Static
 from textual.widgets.option_list import Option
 
-ROOT = Path(__file__).resolve().parent
-STORE = ROOT / ".local" / "tui-sessions"
+# Sessions live in the user's home, not the install directory — the package may
+# be installed read-only (site-packages) while sessions are personal data.
+ROOT = Path(os.environ.get("SLING_WORK_SPACE", Path.cwd())).resolve()
+STORE = Path.home() / ".sling" / "sessions"
 LOGO = "  ╲ ╱\n   ●\n   │\n     "
+
+IS_WINDOWS = platform.system() == "Windows"
+
+# POSIX-only signal; Windows resolves every termination path to taskkill below.
+SIG_KILL = getattr(signal, "SIGKILL", signal.SIGTERM)
+
+
+def kill_process_tree(pid: int, sig=SIG_KILL) -> None:
+    """Terminate an agent worker and its children, portably.
+
+    POSIX uses process groups (the worker is spawned with start_new_session).
+    Windows has no process groups; taskkill /T walks the child tree instead.
+    """
+    with contextlib.suppress(ProcessLookupError, OSError):
+        if IS_WINDOWS:
+            os.system(f"taskkill /PID {pid} /T /F >nul 2>&1")
+        else:
+            os.killpg(pid, sig)
 
 
 def atomic_json(path: Path, value: object) -> None:
@@ -89,7 +102,6 @@ def agent_worker() -> None:
             os.environ["SLING_MODEL"] = model
         if demo:
             os.environ["SLING_API_KEY"] = "offline-demo-not-a-real-key"
-        sys.path.insert(0, str(ROOT / "src"))
         from openai import OpenAI
         from openai.types.chat import ChatCompletionMessage
         import sling.agent as core
@@ -378,9 +390,6 @@ class SlingApp(App):
     async def fetch_models(self) -> None:
         """Pull the live model list from the configured endpoint."""
         try:
-            src = str(ROOT / "src")
-            if src not in sys.path:
-                sys.path.insert(0, src)
             from openai import OpenAI
             from sling.config import CONFIG
         except Exception as error:
@@ -627,7 +636,7 @@ class SlingApp(App):
     async def run_agent(self, prompt: str) -> None:
         try:
             self.proc = await asyncio.create_subprocess_exec(
-                sys.executable, "-u", str(Path(__file__).resolve()), "--worker",
+                sys.executable, "-u", "-m", "sling.tui", "--worker",
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT, cwd=ROOT, start_new_session=True,
                 limit=64 * 1024 * 1024)
@@ -640,7 +649,7 @@ class SlingApp(App):
             await self.proc.stdin.drain()
             self.phase = "THINKING"
             if self.cancelling:
-                os.killpg(self.proc.pid, signal.SIGINT)
+                kill_process_tree(self.proc.pid, signal.SIGINT)
             async for line in self.proc.stdout:
                 try:
                     event = json.loads(line)
@@ -657,8 +666,7 @@ class SlingApp(App):
             await self.append_entry("notice", text=f"{type(error).__name__}: {error}")
         finally:
             if self.proc and self.proc.returncode is None:
-                with contextlib.suppress(ProcessLookupError):
-                    os.killpg(self.proc.pid, signal.SIGKILL)
+                kill_process_tree(self.proc.pid)
                 await self.proc.wait()
             self.refresh_live()
             if self.cancelling:
@@ -683,21 +691,26 @@ class SlingApp(App):
         if not self.busy or self.cancelling:
             return
         self.cancelling, self.phase = True, "CANCELLING"
-        if isinstance(self.screen, ToolConfirmation):
-            self.screen.dismiss(False)
+        with contextlib.suppress(Exception):
+            if isinstance(self.screen, ToolConfirmation):
+                self.screen.dismiss(False)
         proc = self.proc
         if not proc:
             return
-        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGKILL):
+        if IS_WINDOWS:
+            kill_process_tree(proc.pid)
+            await asyncio.wait_for(proc.wait(), timeout=6)
+        else:
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGKILL):
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(proc.pid, sig)
+                try:
+                    await asyncio.wait_for(proc.wait(), timeout=6 if sig == signal.SIGINT else 0.7)
+                    break
+                except asyncio.TimeoutError:
+                    continue
             with contextlib.suppress(ProcessLookupError):
-                os.killpg(proc.pid, sig)
-            try:
-                await asyncio.wait_for(proc.wait(), timeout=6 if sig == signal.SIGINT else 0.7)
-                break
-            except asyncio.TimeoutError:
-                continue
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(proc.pid, signal.SIGKILL)
+                os.killpg(proc.pid, signal.SIGKILL)
 
     def action_sessions(self) -> None:
         panel = self.query_one("#sidebar")
@@ -726,7 +739,7 @@ class SlingApp(App):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="sling TUI — a workspace for thinking and building.")
     parser.add_argument("--demo", action="store_true", help="Try the interface without an API key or model calls")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -734,6 +747,8 @@ def main() -> None:
         agent_worker()
     else:
         from dotenv import load_dotenv
+        # Workspace .env first (project-specific keys), then the package's own
+        # env resolution (find_dotenv in sling.config) as fallback.
         load_dotenv(ROOT / ".env")
         SlingApp(demo=args.demo).run()
 

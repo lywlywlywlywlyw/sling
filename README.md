@@ -20,7 +20,7 @@ one file per subsystem — no framework layers between you and the request.
   token-level context compaction.
 - **Session memory** — resume a conversation from where you left off.
 - **Two entry points** — a plain REPL and a single-file
-  [TUI](tui.py) with model switching.
+  [TUI](src/sling/tui.py) with model switching.
 - **Any OpenAI-compatible endpoint** — DeepSeek, AMD Radeon Cloud, or anything
   else with four lines of configuration.
 
@@ -41,7 +41,7 @@ Set an API key, then launch:
 ```sh
 export SLING_API_KEY="your-api-key"
 uv run --locked sling        # REPL
-uv run tui.py                # TUI
+sling-tui                # TUI
 ```
 
 Or put configuration in `.env` at the project root:
@@ -121,7 +121,7 @@ input-schema details.
 
 ```sh
 uv run --with pytest --locked pytest tests/   # offline test suite
-uv run --locked ruff check src tui.py         # lint
+uv run --locked ruff check src         # lint
 ```
 
 CI runs both on every push.
