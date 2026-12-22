@@ -1,0 +1,153 @@
+# -*- coding: utf-8 -*-
+"""Headless TUI tests: slash-completion popup and slash-command routing.
+
+These drive SlingApp through textual's run_test pilot — no network needed
+(command routing is local; the agent turn itself is only started for plain
+text, and these tests never submit plain text).
+
+Run: uv run --locked pytest tests/test_tui_slash.py -q
+"""
+import asyncio
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+os.environ.setdefault("SLING_API_KEY", "offline-test-key-not-real")
+os.environ["SLING_PROVIDER"] = "deepseek"
+os.environ["SLING_BASE_URL"] = "https://api.deepseek.com"
+os.environ["SLING_MODEL"] = "deepseek-v4-flash"
+
+os.environ.setdefault("SLING_WORK_SPACE", str(ROOT))
+
+import sling.config  # noqa: F401,E402  (triggers the workspace .env load)
+from sling.tui import PromptInput, SlingApp, SlashCompleteWidget  # noqa: E402
+
+pytest.importorskip("textual")
+
+
+def _run(coro):
+    """Run a coroutine that drives SlingApp headlessly through the pilot."""
+    async def runner():
+        app = SlingApp(sessions_dir=Path(__import__("tempfile").gettempdir()) / "sling-tui-tests")
+        async with app.run_test(size=(120, 40)) as pilot:
+            await coro(app, pilot)
+    return asyncio.run(runner())
+
+
+def _prompt(app) -> PromptInput:
+    return app.query_one("#prompt", PromptInput)
+
+
+async def _mount_popup(app, pilot, text: str = "/") -> SlashCompleteWidget:
+    prompt = _prompt(app)
+    prompt.value = text
+    await pilot.pause(0.2)
+    return app.query_one(SlashCompleteWidget)
+
+
+def test_popup_mounts_on_slash():
+    async def body(app, pilot):
+        popup = await _mount_popup(app, pilot)
+        assert popup.has_selection()
+    _run(body)
+
+
+def test_popup_filters_candidates():
+    async def body(app, pilot):
+        popup = await _mount_popup(app, pilot, "/rev")
+        names = [n for n, _ in popup._filtered]
+        assert "review" in names
+        assert "model" not in names
+    _run(body)
+
+
+def test_popup_empty_state_on_no_match():
+    async def body(app, pilot):
+        popup = await _mount_popup(app, pilot, "/zzz")
+        assert not popup.has_selection()
+    _run(body)
+
+
+def test_popup_keyboard_navigation_and_tab_fill():
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        await _mount_popup(app, pilot)
+        await pilot.press("down", "up", "tab")
+        await pilot.pause(0.3)
+        # the first candidate after the round-trip is 'model'
+        assert prompt.value == "/model "
+        # the popup must not re-mount from the fill's Changed event
+        assert not list(app.query(SlashCompleteWidget))
+    _run(body)
+
+
+def test_popup_escape_dismisses():
+    async def body(app, pilot):
+        await _mount_popup(app, pilot)
+        await pilot.press("escape")
+        await pilot.pause(0.2)
+        assert not list(app.query(SlashCompleteWidget))
+    _run(body)
+
+
+def test_no_popup_for_plain_text():
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        prompt.value = "hello world"
+        await pilot.pause(0.2)
+        assert not list(app.query(SlashCompleteWidget))
+    _run(body)
+
+
+def test_popup_closes_once_arguments_are_typed():
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        prompt.value = "/review src"
+        await pilot.pause(0.2)
+        assert not list(app.query(SlashCompleteWidget))
+    _run(body)
+
+
+def test_slash_items_include_builtin_commands_and_skills(tmp_path):
+    app = SlingApp(sessions_dir=tmp_path / "sessions")
+    items = dict(app.slash_items())
+    for command in ("model", "new", "sessions", "help", "quit"):
+        assert command in items
+    # builtin skills from the packaged directory are listed too
+    assert "review" in items and "summarize" in items
+
+
+def test_popup_first_candidate_is_model():
+    popup = SlashCompleteWidget(SlingApp(sessions_dir=Path(__import__("tempfile").gettempdir())
+                                         / "sling-tui-tests").slash_items())
+    popup.set_query("")
+    assert popup._filtered[0][0] == "model"
+
+
+def test_submit_routes_slash_command_without_api_call():
+    """/help must be handled locally: no worker, no busy state."""
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        prompt.value = "/help"
+        await pilot.press("enter")
+        await pilot.pause(0.3)
+        assert not app.busy
+        notices = [e["text"] for e in app.session["events"] if e["kind"] == "notice"]
+        assert any("Commands:" in n for n in notices)
+    _run(body)
+
+
+def test_unknown_command_shows_notice_and_stays_idle():
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        prompt.value = "/boguscmd"
+        await pilot.press("enter")
+        await pilot.pause(0.3)
+        assert not app.busy
+        notices = [e["text"] for e in app.session["events"] if e["kind"] == "notice"]
+        assert any("Unknown command or skill" in n for n in notices)
+    _run(body)

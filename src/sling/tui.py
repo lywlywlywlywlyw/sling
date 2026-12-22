@@ -17,11 +17,15 @@ import platform
 
 from rich.text import Text
 from textual.app import App, ComposeResult
+from textual.message import Message
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Button, Collapsible, Footer, Input, Label, OptionList, Static
+from textual import events
+from textual.widgets import Button, Collapsible, Footer, Input, Label, Markdown, OptionList, Static
 from textual.widgets.option_list import Option
+
+from sling.skills import render_skill
 
 # Sessions live in the user's home, not the install directory — the package may
 # be installed read-only (site-packages) while sessions are personal data.
@@ -30,6 +34,39 @@ STORE = Path.home() / ".sling" / "sessions"
 LOGO = "  ╲ ╱\n   ●\n   │\n     "
 
 IS_WINDOWS = platform.system() == "Windows"
+
+
+class MarkdownStreamBlock(Static):
+    """Live assistant block: plain text while streaming, rendered as Markdown
+    once the turn ends (borrowed from KamaClaude's LLMStreamBlock)."""
+
+    DEFAULT_CSS = "MarkdownStreamBlock { padding: 0 2; }"
+
+    def __init__(self, entry: dict, label: str):
+        super().__init__("")
+        self._entry = entry
+        self._label = label
+        self._finalized = False
+
+    def refresh_text(self) -> None:
+        """Repaint from the entry (streaming: cheap plain text)."""
+        if self._finalized:
+            return
+        self.update(self._plain())
+
+    def _plain(self) -> Text:
+        text = Text(f"{self._label}\n", style="#91a6bd")
+        text.append(self._entry.get("text", "")[-48000:].rstrip(), style="#d8e2f0")
+        return text
+
+    def finalize(self) -> None:
+        """Swap the streamed text for rendered Markdown."""
+        if self._finalized or not self._entry.get("text", "").strip():
+            return
+        self._finalized = True
+        body = self._entry.get("text", "")[-48000:].rstrip()
+        self.update(Text(f"{self._label}\n", style="#91a6bd"))
+        self.mount(Markdown(body))
 
 # POSIX-only signal; Windows resolves every termination path to taskkill below.
 SIG_KILL = getattr(signal, "SIGKILL", signal.SIGTERM)
@@ -176,10 +213,12 @@ def agent_worker() -> None:
         def execute(current, call, cfg=CONFIG):
             if current is executor:
                 agent._save_memory()
+            started = time.monotonic()
             emit("tool_start", id=call.id, name=call.function.name,
                  arguments=call.function.arguments, nested=current is not executor)
             result = original_execute(current, call, cfg=cfg)
-            emit("tool_end", id=call.id, ok=result.ok, tag=result.tag, content=result.content)
+            emit("tool_end", id=call.id, ok=result.ok, tag=result.tag, content=result.content,
+                 ms=int((time.monotonic() - started) * 1000))
             if current is executor:
                 emit("history", messages=[*agent.message, {"role": "tool", "tool_call_id": call.id,
                      "content": core.CLIP.clip(result.content)}], tokens=agent.last_prompt_tokens)
@@ -198,6 +237,162 @@ def agent_worker() -> None:
         emit("error", text="Cancelled before the agent finished starting.")
     except Exception as error:
         emit("error", text=f"{type(error).__name__}: {error}")
+
+
+class InlinePermission(Static):
+    """Permission prompt embedded in the message flow (kama's PermissionSelect):
+    cursor-navigable choices plus y/a/n/d shortcuts. Dismisses itself with the
+    decision, so the feed keeps scrolling instead of a modal covering it."""
+
+    can_focus = True
+    BORDER_TITLE = "PERMISSION REQUIRED"
+
+    DEFAULT_CSS = """
+    InlinePermission {
+        height: auto; padding: 0 2; margin: 0 2 1 2;
+        border: round #6edbc5; background: #172433;
+    }
+    InlinePermission:focus { border: bold #6edbc5; }
+    """
+
+    CHOICES = (("allow", "Allow once", "y"),
+               ("always", "Always allow", "a"),
+               ("deny", "Deny", "n"))
+
+    class Decided(Message):
+        def __init__(self, widget: "InlinePermission", tool_id: str, decision: str):
+            self.widget, self.tool_id, self.decision = widget, tool_id, decision
+            super().__init__()
+
+    def __init__(self, tool_id: str, name: str, arguments: str):
+        super().__init__()
+        self.tool_id, self.tool_name, self.arguments = tool_id, name, arguments
+        self.cursor = 0
+
+    def compose(self) -> ComposeResult:
+        yield Static(self.tool_name, markup=False, classes="perm-name")
+        with VerticalScroll(id="perm-content"):
+            yield Static(self.arguments, markup=False)
+        yield Static("", id="perm-choices")
+
+    def on_mount(self) -> None:
+        self.repaint()
+        self.focus()
+
+    def repaint(self) -> None:
+        lines = []
+        for index, (value, label, key) in enumerate(self.CHOICES):
+            if index == self.cursor:
+                lines.append(f"[bold cyan]❯ {label}[/bold cyan]  [dim]{key}[/dim]")
+            else:
+                lines.append(f"  {label}  [dim]{key}[/dim]")
+        lines.append("[dim]  ↑↓ move · enter confirm · esc denies[/dim]")
+        self.query_one("#perm-choices", Static).update("\n".join(lines))
+
+    def decide(self, value: str) -> None:
+        self.app.post_message(self.Decided(self, self.tool_id, value))
+
+    def on_key(self, event: events.Key) -> None:
+        key = event.key
+        if key in ("up", "k"):
+            event.stop(); event.prevent_default()
+            self.cursor = (self.cursor - 1) % len(self.CHOICES)
+            self.repaint()
+        elif key in ("down", "j"):
+            event.stop(); event.prevent_default()
+            self.cursor = (self.cursor + 1) % len(self.CHOICES)
+            self.repaint()
+        elif key == "enter":
+            event.stop(); event.prevent_default()
+            self.decide(self.CHOICES[self.cursor][0])
+        elif key == "escape":
+            event.stop(); event.prevent_default()
+            self.decide("deny")
+        elif key in ("y", "1"):
+            self.decide("allow")
+        elif key in ("a", "2"):
+            self.decide("always")
+        elif key in ("n", "3"):
+            self.decide("deny")
+
+
+BUILTIN_COMMANDS: list[tuple[str, str]] = [
+    ("model", "switch the model (Ctrl+M)"),
+    ("new", "start a fresh session (Ctrl+N)"),
+    ("sessions", "toggle the session sidebar (F2)"),
+    ("help", "list commands and skills"),
+    ("quit", "save and quit (Ctrl+Q)"),
+]
+
+
+class SlashCompleteWidget(Static):
+    """Popup above the prompt while the user types a slash command:
+    live-filtered candidates with keyboard navigation (from KamaClaude)."""
+
+    can_focus = False
+
+    DEFAULT_CSS = """
+    SlashCompleteWidget {
+        height: auto;
+        max-height: 12;
+        margin: 0 2;
+        padding: 0 1;
+        background: #172433;
+        border: round #40566d;
+    }
+    """
+
+    class Selected(Message):
+        def __init__(self, name: str):
+            self.name = name
+            super().__init__()
+
+    def __init__(self, items: list[tuple[str, str]]):
+        super().__init__("")
+        self._all_items = items
+        self._filtered: list[tuple[str, str]] = list(items)
+        self._cursor = 0
+
+    def set_query(self, query: str) -> None:
+        q = query.lower()
+        self._filtered = [(n, d) for n, d in self._all_items if not q or q in n.lower()]
+        self._cursor = min(self._cursor, max(0, len(self._filtered) - 1))
+        if self.is_attached:
+            self._redraw()
+
+    def move_up(self) -> None:
+        if self._filtered:
+            self._cursor = (self._cursor - 1) % len(self._filtered)
+            self._redraw()
+
+    def move_down(self) -> None:
+        if self._filtered:
+            self._cursor = (self._cursor + 1) % len(self._filtered)
+            self._redraw()
+
+    def select_current(self) -> None:
+        if self._filtered:
+            self.post_message(self.Selected(self._filtered[self._cursor][0]))
+
+    def has_selection(self) -> bool:
+        return bool(self._filtered)
+
+    def on_mount(self) -> None:
+        self._redraw()
+
+    def _redraw(self) -> None:
+        if not self._filtered:
+            self.update("[dim]  no matching commands or skills[/dim]")
+            return
+        lines: list[str] = []
+        for index, (name, desc) in enumerate(self._filtered):
+            desc_part = f"  [dim]{desc}[/dim]" if desc else ""
+            if index == self._cursor:
+                lines.append(f"  [bold cyan]❯ /{name}[/bold cyan]{desc_part}")
+            else:
+                lines.append(f"    [cyan]/{name}[/cyan]{desc_part}")
+        lines.append("[dim]  ↑↓ navigate · tab/enter select · esc dismiss[/dim]")
+        self.update("\n".join(lines))
 
 
 class ToolConfirmation(ModalScreen[bool]):
@@ -307,6 +502,31 @@ class SessionList(OptionList):
         self.app.action_delete_session()
 
 
+class PromptInput(Input):
+    """Single-line prompt that routes keys to the slash-completion popup when
+    one is open; Enter then picks the highlighted candidate instead of
+    submitting (adapted from KamaClaude's ChatTextArea for sling's Input)."""
+
+    def on_key(self, event: events.Key) -> None:
+        self.app._selection_fill_guard = None
+        try:
+            popup = self.app.query_one(SlashCompleteWidget)
+        except Exception:
+            return
+        if event.key == "up":
+            event.stop(); event.prevent_default()
+            popup.move_up()
+        elif event.key == "down":
+            event.stop(); event.prevent_default()
+            popup.move_down()
+        elif event.key == "tab":
+            event.stop(); event.prevent_default()
+            popup.select_current()
+        elif event.key == "escape":
+            event.stop(); event.prevent_default()
+            self.app.dismiss_slash_popup()
+
+
 class SlingApp(App):
     TITLE = "sling"
     ENABLE_COMMAND_PALETTE = False
@@ -337,9 +557,10 @@ class SlingApp(App):
     .tool { height: auto; background: #14232d; margin-bottom: 1; border: round #2c4854; }
     .tool Contents { padding: 0 1 1 1; }
     .tool Static { height: auto; }
-    #composer { height: 5; padding: 1 2; background: #151e2b; }
+    #composer { height: auto; padding: 1 2; background: #151e2b; }
     #prompt { width: 1fr; border: tall #40566d; background: #10161f; }
     #prompt:focus { border: tall #6edbc5; }
+    SlashCompleteWidget { margin: 0 2 -1 2; }
     #send, #stop { min-width: 8; width: 9; margin-left: 1; }
     Button { background: #233448; border: none; }
     Button.-primary { background: #285e55; color: #edfaf7; }
@@ -382,6 +603,84 @@ class SlingApp(App):
         self.model: str | None = None
         self.model_list: list[str] = []
         self.model_fetch_error: str | None = None
+        # tools the user allowed for the whole session (inline 'always')
+        self.always_allowed: set[str] = set()
+        # guards against the selection fill's Changed event remounting the
+        # popup right after the Selected handler removed it
+        self._selection_fill_guard: str | None = None
+
+    # ---- slash completion ---------------------------------------------
+
+    def slash_items(self) -> list[tuple[str, str]]:
+        """Candidates for the slash popup: builtin commands + skills."""
+        items = list(BUILTIN_COMMANDS)
+        try:
+            from sling.skills import list_skills
+            for skill in list_skills():
+                desc = skill.description.splitlines()[0] if skill.description else ""
+                if len(desc) > 56:
+                    desc = desc[:53] + "..."
+                items.append((skill.name, desc))
+        except Exception:
+            pass
+        return items
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        """Show/update/remove the completion popup as the prompt text changes.
+        The selection fill sets '/name ' (trailing space), which lands in this
+        handler right after on_slash_complete_widget_selected removed the
+        popup — the space guard below keeps it from remounting."""
+        if event.input.id != "prompt":
+            return
+        text = event.value.strip()
+        if text.startswith("/") and " " not in text and not self.busy:
+            query = text[1:]
+            if self._selection_fill_guard and event.value == self._selection_fill_guard:
+                return
+            try:
+                popup = self.query_one(SlashCompleteWidget)
+                popup.set_query(query)
+            except Exception:
+                popup = SlashCompleteWidget(self.slash_items())
+                popup.set_query(query)
+                self.query_one("#main").mount(popup, before="#composer")
+                popup.set_query(query)
+        else:
+            # no slash typed, space present (selection fill or arguments),
+            # or a turn is running: the popup does not belong
+            self.dismiss_slash_popup()
+
+    def dismiss_slash_popup(self) -> None:
+        try:
+            self.query_one(SlashCompleteWidget).remove()
+        except Exception:
+            pass
+
+    def on_slash_complete_widget_selected(self, event: SlashCompleteWidget.Selected) -> None:
+        """A candidate was picked: fill the input for confirmation (typing a
+        space plus arguments then runs it, Enter runs it as-is)."""
+        event.stop()
+        name = event.name
+        self.dismiss_slash_popup()
+        prompt = self.query_one("#prompt", PromptInput)
+        self._selection_fill_guard = f"/{name} "
+        prompt.value = self._selection_fill_guard
+        prompt.cursor_position = len(prompt.value)
+        prompt.focus()
+
+    def mount_inline(self, widget: Static, callback) -> None:
+        """Mount a widget at the end of the feed and route its decision
+        message to the callback (used by InlinePermission)."""
+        widget._callback = callback
+        feed = self.query_one("#feed", VerticalScroll)
+        self.mount(widget)
+        feed.scroll_end(animate=False)
+
+    def on_inline_permission_decided(self, event: InlinePermission.Decided) -> None:
+        event.stop()
+        callback = getattr(event.widget, "_callback", None)
+        if callback is not None:
+            callback(event)
 
     def compose(self) -> ComposeResult:
         lines = LOGO.splitlines()
@@ -404,7 +703,8 @@ class SlingApp(App):
             with Vertical(id="main"):
                 yield VerticalScroll(id="feed")
                 with Horizontal(id="composer"):
-                    yield Input(placeholder="What would you like to build?", id="prompt")
+                    yield PromptInput(placeholder="What would you like to build?",
+                                      id="prompt")
                     yield Button("Send", id="send", variant="primary")
                     yield Button("Stop", id="stop", disabled=True)
         yield Static("", id="status")
@@ -612,6 +912,11 @@ class SlingApp(App):
             await feed.mount(card)
             self.cards[entry["id"]] = (card, detail, entry)
             return None
+        if entry["kind"] == "assistant":
+            widget = MarkdownStreamBlock(entry, "ASSISTANT")
+            await feed.mount(widget)
+            widget.finalize()   # history entries are complete: render at once
+            return widget
         widget = Static(self.message_text(entry), markup=False,
                         classes="notice" if entry["kind"] == "notice" else f"message {entry['kind']}")
         await feed.mount(widget)
@@ -623,6 +928,31 @@ class SlingApp(App):
         text = Text("" if entry["kind"] == "notice" else label + "\n", style="#91a6bd")
         text.append(entry.get("text", "")[-48000:].rstrip(), style="#d8e2f0")
         return text
+
+    @staticmethod
+    def tool_title(entry: dict) -> Text:
+        """Card title: status colored, plus duration and a short arg preview
+        (borrowed from KamaClaude's ToolCallBlock summary line)."""
+        status = entry.get("status", "INTERRUPTED")
+        if status == "OK":
+            status_part = Text("done", style="green")
+        elif status == "RUNNING":
+            status_part = Text("running", style="yellow")
+        else:
+            status_part = Text(status.lower(), style="red")
+        title = Text(f"{status_part} · {entry['name']}")
+        try:
+            args = json.loads(entry.get("arguments", "{}"))
+            preview = args.get("command") or args.get("file_path") or args.get("pattern") or ""
+        except ValueError:
+            preview = ""
+        preview = " ".join(str(preview).split())
+        if preview:
+            title.append(f"  {preview[:48]}", style="#91a6bd")
+        ms = entry.get("ms")
+        if ms is not None:
+            title.append(f"  {ms}ms", style="#6a7a8c")
+        return title
 
     @staticmethod
     def tool_detail(entry: dict) -> str:
@@ -637,11 +967,38 @@ class SlingApp(App):
 
     def refresh_live(self) -> None:
         if self.live_widget and self.live_entry:
-            self.live_widget.update(self.message_text(self.live_entry))
+            if isinstance(self.live_widget, MarkdownStreamBlock):
+                self.live_widget.refresh_text()
+            else:
+                self.live_widget.update(self.message_text(self.live_entry))
         elapsed = f" · {time.monotonic() - self.started:.0f}s" if self.busy else ""
-        self.query_one("#status", Static).update(
-            f"{self.phase}{elapsed}  │  ctx {self.prompt_tokens:,}  ·  out {self.output_tokens:,}"
+        try:
+            status = self.query_one("#status", Static)
+        except Exception:
+            return  # app already torn down (headless tests, quit mid-turn)
+        status.update(
+            f"{self.phase}{elapsed}  │  ctx {self.ctx_bar()}  ·  out {self.output_tokens:,}"
             f"  ·  tools {self.calls}  │  {self.session.get('title', '')[:36]}")
+
+    def ctx_bar(self) -> Text:
+        """Context usage as a colored 20-cell bar (kama's _render_ctx_bar):
+        dim under 70%, yellow under 85%, bold red approaching the limit."""
+        limit = 64000
+        try:
+            from sling.config import CONFIG
+            limit = CONFIG.compact_limit
+        except Exception:
+            pass
+        pct = min(self.prompt_tokens / max(limit, 1), 1.0)
+        filled = int(pct * 20)
+        bar = "█" * filled + "░" * (20 - filled)
+        if pct >= 0.85:
+            style = "bold red"
+        elif pct >= 0.70:
+            style = "yellow"
+        else:
+            style = "#6a7a8c"
+        return Text(f"{pct * 100:.0f}% {bar}", style=style)
 
     async def on_input_submitted(self, event: Input.Submitted) -> None:
         await self.submit_prompt()
@@ -653,13 +1010,13 @@ class SlingApp(App):
             await self.action_stop()
 
     async def submit_prompt(self) -> None:
-        prompt = self.query_one("#prompt", Input)
+        prompt = self.query_one("#prompt", PromptInput)
         text = prompt.value.strip()
         if self.busy or not text:
             return
-        if text in ("/model", "/m"):
-            prompt.value = ""
-            await self.action_model_picker()
+        if text.startswith("/"):
+            self.dismiss_slash_popup()
+            await self.run_slash_command(text, prompt)
             return
         prompt.value = ""
         self.busy, self.cancelling, self.started = True, False, time.monotonic()
@@ -677,6 +1034,49 @@ class SlingApp(App):
         self.refresh_sessions()
         self.query_one("#feed", VerticalScroll).anchor()
         self.runner = asyncio.create_task(self.run_agent(text))
+
+    async def run_slash_command(self, text: str, prompt: PromptInput) -> None:
+        """Local slash commands; /skill <name> runs a skill as the next turn."""
+        parts = text[1:].split(maxsplit=1)
+        name, arguments = (parts[0].lower() if parts else ""), (parts[1] if len(parts) > 1 else "")
+        if name in ("model", "m"):
+            prompt.value = ""
+            await self.action_model_picker()
+        elif name == "new":
+            prompt.value = ""
+            await self.action_new_session()
+        elif name == "sessions":
+            prompt.value = ""
+            self.action_sessions()
+        elif name == "quit":
+            prompt.value = ""
+            await self.action_quit_cleanly()
+        elif name == "help":
+            prompt.value = ""
+            await self.append_entry("notice", text=(
+                "Commands: /model /new /sessions /help /quit · "
+                "Skills: /<skill-name> [arguments] (e.g. /review src)"))
+        elif name:
+            # everything else is treated as a skill; unknown names fall through
+            # to the agent turn, which surfaces a proper "not found" notice
+            from sling.skills import resolve_skill
+            skill = resolve_skill(name)
+            if skill is None:
+                prompt.value = ""
+                await self.append_entry("notice", text=(
+                    f"Unknown command or skill: /{name}. Try /help."))
+                return
+            prompt.value = ""
+            await self.submit_prompt_text(render_skill(skill, arguments))
+        else:
+            prompt.value = ""
+
+    async def submit_prompt_text(self, prompt_text: str) -> None:
+        """Submit a synthetic prompt through the normal turn path (used by
+        /skill runs so the rendered skill template goes to the worker)."""
+        prompt = self.query_one("#prompt", PromptInput)
+        prompt.value = prompt_text
+        await self.submit_prompt()
 
     async def handle_event(self, event: dict) -> None:
         kind = event.get("kind")
@@ -702,20 +1102,41 @@ class SlingApp(App):
             self.phase = "TOOL RUNNING"
             await self.append_entry("tool", id=event["id"], name=event["name"],
                                     arguments=event["arguments"], status="RUNNING")
+            # refresh the just-mounted card title to the colored "running" form
+            last_id = event["id"]
+            if last_id in self.cards:
+                self.cards[last_id][0].title = self.tool_title(self.cards[last_id][2])
         elif kind == "tool_end" and event["id"] in self.cards:
             card, detail, entry = self.cards[event["id"]]
             entry.update(content=event["content"], status="OK" if event["ok"] else event["tag"].upper())
-            card.title = f"{entry['status']} · {entry['name']}"
+            entry["ms"] = event.get("ms")
+            card.title = self.tool_title(entry)
             detail.update(self.tool_detail(entry))
             self.dirty, self.phase = True, "THINKING"
         elif kind == "confirm":
             self.phase = "AWAITING APPROVAL"
             approved = False
+            decision = "deny"
             if not self.cancelling:
-                answer = asyncio.get_running_loop().create_future()
-                self.push_screen(ToolConfirmation(event["name"], event["arguments"]),
-                                 lambda value: answer.set_result(value) if not answer.done() else None)
-                approved = await answer
+                # skip the prompt entirely when the user already allowed this
+                # tool for the whole session (the inline 'always' choice)
+                if event["name"] in self.always_allowed:
+                    decision = "allow"
+                else:
+                    answer = asyncio.get_running_loop().create_future()
+                    feed = self.query_one("#feed", VerticalScroll)
+                    prompt = InlinePermission(event["id"], event["name"], event["arguments"])
+
+                    def on_decided(decided: InlinePermission.Decided) -> None:
+                        if not answer.done():
+                            answer.set_result(decided)
+
+                    self.mount_inline(prompt, on_decided)
+                    decision = await answer
+                    prompt.remove()
+                approved = decision in ("allow", "always")
+                if decision == "always":
+                    self.always_allowed.add(event["name"])
             if self.proc and self.proc.stdin and not self.proc.stdin.is_closing():
                 self.proc.stdin.write((json.dumps({"id": event["id"],
                                       "allow": bool(approved and not self.cancelling)}) + "\n").encode())
@@ -724,6 +1145,10 @@ class SlingApp(App):
         elif kind == "done":
             result = event["result"]
             self.phase = result["outcome"].upper()
+            # the streamed assistant text is complete: render it as Markdown
+            if isinstance(self.live_widget, MarkdownStreamBlock):
+                self.live_widget.finalize()
+                self.live_widget = None
             if result.get("err"):
                 await self.append_entry("notice", text=result["err"])
         elif kind == "error":
@@ -748,10 +1173,13 @@ class SlingApp(App):
             if self.cancelling:
                 kill_process_tree(self.proc.pid, signal.SIGINT)
             async for line in self.proc.stdout:
+                if not self.is_mounted:
+                    break
                 try:
                     event = json.loads(line)
                 except ValueError:
-                    await self.append_entry("notice", text=line.decode(errors="replace").strip())
+                    if self.is_mounted:
+                        await self.append_entry("notice", text=line.decode(errors="replace").strip())
                 else:
                     await self.handle_event(event)
             code = await self.proc.wait()
@@ -760,7 +1188,10 @@ class SlingApp(App):
                 await self.append_entry("notice", text=f"Agent process exited with code {code}.")
         except Exception as error:
             self.phase = "ERROR"
-            await self.append_entry("notice", text=f"{type(error).__name__}: {error}")
+            if self.is_mounted:
+                await self.append_entry("notice", text=f"{type(error).__name__}: {error}")
+                # keep the message loop alive so the finally-block can still run
+                await asyncio.sleep(0)
         finally:
             if self.proc and self.proc.returncode is None:
                 kill_process_tree(self.proc.pid)
@@ -768,7 +1199,8 @@ class SlingApp(App):
             self.refresh_live()
             if self.cancelling:
                 self.phase = "CANCELLED"
-                await self.append_entry("notice", text="Task cancelled. Completed file changes remain.")
+                if self.is_mounted:
+                    await self.append_entry("notice", text="Task cancelled. Completed file changes remain.")
             for card, detail, entry in self.cards.values():
                 if entry.get("status") == "RUNNING":
                     entry.update(status="INTERRUPTED", content="No final tool result was received.")
@@ -776,6 +1208,11 @@ class SlingApp(App):
                     detail.update(self.tool_detail(entry))
             self.session["messages"] = paired_history(self.session["messages"])
             self.busy, self.proc, self.dirty = False, None, True
+            if not self.is_mounted:
+                # app torn down while the turn ran (headless tests, quit
+                # mid-turn): the widgets below no longer exist
+                self.save_session()
+                return
             self.query_one("#send", Button).disabled = False
             self.query_one("#stop", Button).disabled = True
             self.query_one("#sessions", OptionList).disabled = False
