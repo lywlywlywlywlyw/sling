@@ -288,7 +288,7 @@ class ToolExecution:
         if gate is not None:
             return gate
 
-        if tool.risky:
+        if tool.risky and getattr(cfg, 'permission_mode', 'interactive') != 'unattended':
             from sling.permissions import evaluate, param_preview
             decision = 'allow' if tool_call.function.name in self.always_allow else None
             if decision is None:

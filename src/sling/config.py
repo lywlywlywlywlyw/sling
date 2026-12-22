@@ -37,6 +37,7 @@ class Config:
     think_sub: str = 'enabled'
 
     max_read_size: int = 512000
+    permission_mode: str = 'interactive'
     max_hits: int = 200
     bash_timeout: int = 90
     wall_budget: float|None = None

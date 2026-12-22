@@ -108,6 +108,7 @@ O2. run_subagent is available (explore_agent, coding_agent, planning_agent). Use
 
 BENCH_OVERRIDE: dict = {
     'profile': 'bench',
+    'permission_mode': 'unattended',
     'max_turns_main': 300,
     'bash_timeout': 300,
     'wall_budget': None,

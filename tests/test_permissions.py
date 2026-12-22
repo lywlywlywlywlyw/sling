@@ -81,3 +81,25 @@ def test_always_allow_cache_skips_static_ask_but_not_deny():
     # ... but evaluate() still returns deny for destructive input and the
     # execute path checks deny before consulting the cache (see box.py)
     assert evaluate("run_bash", bash("del x.txt")) == "deny"
+
+
+def test_unattended_profile_bypasses_static_evaluation():
+    """Regression: SLING_PROFILE=bench must run unattended like --task mode;
+    the static deny tier used to block bench runs on destructive commands."""
+    from dataclasses import replace
+    from sling.config import build_config
+    from sling.tool.box import ToolExecution
+    cfg = build_config()
+    bench_cfg = replace(cfg, permission_mode="unattended")
+    ex = ToolExecution({}, confirm=lambda *a, **k: False)  # confirm denies
+    class Call:
+        class function:
+            name = "run_bash"
+            arguments = '{"command": "del x.txt"}'
+    ex.always_allow.add("run_bash")  # simulate _always_allow semantics
+    # with the cache the unattended run executes even a deny-listed command
+    import io, contextlib
+    with contextlib.redirect_stdout(io.StringIO()):
+        result = ex.execute_tool(Call(), cfg=bench_cfg)
+    # the command itself fails (del on missing file) but is NOT permission-blocked
+    assert "[DENIED]" not in result.content, result.content
