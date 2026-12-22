@@ -102,6 +102,11 @@ def agent_worker() -> None:
             os.environ["SLING_MODEL"] = model
         if demo:
             os.environ["SLING_API_KEY"] = "offline-demo-not-a-real-key"
+        if not demo:
+            # the worker is a fresh process: without this, sling-login-only
+            # users (no .env, no shell env) crash the worker at config import
+            from sling.credentials import apply_credentials
+            apply_credentials()
         from openai import OpenAI
         from openai.types.chat import ChatCompletionMessage
         import sling.agent as core
