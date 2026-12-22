@@ -131,6 +131,12 @@ class SlingAgent:
     def _save_memory(self, quiet: bool = False,  cfg = CONFIG) -> None:
         try:
             existing = {}
+            # a session with no user content yet has nothing worth storing:
+            # materializing it would leave "New conversation" junk in the
+            # store whenever it is abandoned (/new then /resume, or a fresh
+            # agent that quits before talking)
+            if not any(m.get('role') == 'user' for m in self.message):
+                return
             if Path(self.session_memory).exists():
                 try:
                     loaded = json.loads(Path(self.session_memory).read_text(encoding = 'utf-8'))
@@ -397,10 +403,12 @@ class SlingAgent:
             return True
 
         if command == '/new':
+            self._save_memory(quiet = True)
             self.message = list(self.system)
             self.last_prompt_tokens = 0
+            # reserve the file lazily: it materializes on the first real save,
+            # so an abandoned /new leaves no junk in the store
             self.session_memory = self._fresh_session_path(cfg = cfg)
-            self._save_memory(quiet = True)
             print(C.ok('新会话已开始。' if cfg.ui == 'zh' else 'Started a fresh conversation.'))
             return True
 
@@ -532,6 +540,20 @@ class SlingAgent:
         config -- the REPL loop must adopt it, its captured cfg would
         otherwise keep sending requests with the startup model."""
         from sling import config as config_mod
+        # validate against the endpoint first: a silent switch to a name the
+        # endpoint does not serve would 404 on every later request
+        try:
+            from openai import OpenAI
+            with OpenAI(api_key = cfg.api_key, base_url = cfg.base_url,
+                        max_retries = 0, timeout = 15) as client:
+                available = {m.id for m in client.models.list().data}
+            if available and name not in available:
+                print(C.err((f'端点没有模型 {name!r}，未切换。/model 查看列表'
+                             if cfg.ui == 'zh'
+                             else f'the endpoint does not serve {name!r}; not switched. /model lists names')))
+                return cfg
+        except Exception:
+            pass  # endpoint unreachable: keep the old forgiving behavior
         new_cfg = config_mod.rebind_config(cli_model = name,
                                            cli_provider = cfg.provider)
         object.__setattr__(new_cfg, 'ui', cfg.ui)

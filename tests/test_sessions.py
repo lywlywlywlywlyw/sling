@@ -107,6 +107,26 @@ def test_new_creates_file_in_shared_store(agent, capsys):
     assert data["version"] == 1
 
 
+def test_new_does_not_materialize_until_real_save(agent, capsys):
+    """Regression: /new used to write an empty session file immediately, so
+    abandoning it (via /resume or quit) left junk in the shared store."""
+    a, cfg, tmp = agent
+    make_session(tmp / "sessions" / "old.json", "Old", "kept")
+    assert a._handle_slash("/new", client=None, cfg=cfg) is True
+    assert a.session_memory not in (tmp / "sessions" / "old.json",)
+    # no real user message yet -> nothing on disk for the fresh session
+    fresh = a.session_memory
+    assert not fresh.exists()
+    # quitting without talking leaves the store untouched
+    a._save_memory(quiet=True)
+    assert not fresh.exists()
+    assert [p.name for p in (tmp / "sessions").glob("*.json")] == ["old.json"]
+    # a real message materializes it
+    a.message.append({"role": "user", "content": "now I exist"})
+    a._save_memory(quiet=True)
+    assert fresh.exists()
+
+
 def test_save_writes_store_format_tui_can_read(agent, tmp_path):
     a, cfg, tmp = agent
     a.session_memory = tmp / "sessions" / "x.json"

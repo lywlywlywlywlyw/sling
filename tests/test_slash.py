@@ -68,6 +68,31 @@ def test_model_switch_updates_loop_cfg(agent, capsys):
     assert adopted.request_options()["model"] == "deepseek-v4-flash"
 
 
+def test_model_rejects_unknown_name_before_switching(agent, capsys):
+    """Regression: a garbage model name used to switch silently and every
+    later request 404ed with no way back but a restart."""
+    a, cfg = agent
+    with patch("openai.OpenAI") as fake_client:
+        fake_client.return_value.__enter__ = lambda s: s
+        fake_client.return_value.__exit__ = lambda s, *a: None
+        fake_client.return_value.models.list.return_value.data = [
+            type("M", (), {"id": "deepseek-v4-flash"})()]
+        assert a._handle_slash("/model garbage-model-xyz", client=None, cfg=cfg) is True
+    out = capsys.readouterr().out
+    assert "not switched" in out or "没有" in out
+    import sling.config as config_mod
+    assert config_mod.CONFIG.model_main != "garbage-model-xyz"
+
+
+def test_model_unreachable_endpoint_still_switches(agent, capsys):
+    """When the endpoint cannot be reached the switch falls back to the old
+    forgiving behavior instead of bricking the session."""
+    a, cfg = agent
+    with patch("openai.OpenAI", side_effect=OSError("no network")):
+        assert a._handle_slash("/model deepseek-v4-flash", client=None, cfg=cfg) is True
+    assert a._pending_cfg is not None
+
+
 def test_model_without_argument_opens_picker(agent, capsys):
     a, cfg = agent
     with patch("sling.models.pick_model", return_value=None) as pick:
