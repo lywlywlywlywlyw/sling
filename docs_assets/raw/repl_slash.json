@@ -1,0 +1,57 @@
+{
+  "id": "repl_slash",
+  "title": "REPL 斜杠命令：/help /sessions /skill 列表",
+  "cmd": "cd D:\\workplace\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
+  "exit": 0,
+  "timed_out": false,
+  "duration": 7.71,
+  "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> /model [name]  show or switch the model (list when unnamed)\r\n/new  start a fresh conversation\r\n/sessions  list saved sessions\r\n/resume [n]  switch to a session (list when unnamed)\r\n/skill [name] [args]  run a skill (list when unnamed)\r\n/help  show these commands\r\n/quit  leave (quit/exit work too)\r\n\r\nPlease enter your command -> sessions (newest first, -> marks the current one):\r\n      1. Run the shell command `del somefile.txt` and tel  5ea90e9648d0.json\r\n      2. Run the shell command `python -c \"print('DENY-ME  68766e2bfafa.json\r\n      3. Run the shell command `python -c \"print(6*7)\"` a  28622a6429e8.json\r\n      4. Run `dir /b src\\sling` and tell me how many line  cf17a15d4c38.json\r\n      5. Read README.md and summarize it in two sentences  572873249942.json\r\n      6. old business  adbc62b13471.json\r\n      7. 7f8b6cf0963c  7f8b6cf0963c.json\r\n      8. 675c7568e088  675c7568e088.json\r\n      9. 49bfc904ed89  49bfc904ed89.json\r\n     10. 你是什么模型  5243f79fe3a7.json\r\n     11. old business  24fdc8ae941c.json\r\n     12. old business  507fa7184a90.json\r\n     13. old business  a82ba7d33c69.json\r\n     14. old business  4d7b509b3121.json\r\n     15. old business  51162f387ed4.json\r\n     16. old business  dd0c8c8827e7.json\r\n     17. old business  27a5c9d4ab68.json\r\n     18. old business  fb43cc018a1f.json\r\n     19. old business  3ad1db4983cd.json\r\n     20. old business  3b265161c277.json\r\n     21. old business  1cafae44ce9c.json\r\n     22. old business  a54ef0b8178b.json\r\n     23. old business  beef9d93abb8.json\r\n     24. old business  3c8b4faa0088.json\r\n     25. 你好  sling0000000.json\r\n     26. what can sling do  35c98443e0ae.json\r\n     27. ^m  2cd8db43f73c.json\r\n     28. 运行命令 dir /b src\\sling，告诉我列出了几行。  ee3e8bf340cd.json\r\n\r\nPlease enter your command -> available skills:\r\n  fix          Diagnose and fix a described failure, verifying with a test\r\n  review       Strict code review of a path; outputs issues sorted by severity\r\n  summarize    Summarize a file or directory into a structured overview\r\nusage: /skill <name> <arguments>\r\n\r\nPlease enter your command -> \r\nBye!\r\n",
+  "events": [
+    {
+      "t": 1797918781.9751303,
+      "kind": "out",
+      "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797918781.9912794,
+      "kind": "in",
+      "text": "/help\n"
+    },
+    {
+      "t": 1797918781.9912794,
+      "kind": "out",
+      "text": "/model [name]  show or switch the model (list when unnamed)\r\n/new  start a fresh conversation\r\n/sessions  list saved sessions\r\n/resume [n]  switch to a session (list when unnamed)\r\n/skill [name] [args]  run a skill (list when unnamed)\r\n/help  show these commands\r\n/quit  leave (quit/exit work too)\r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797918782.2917202,
+      "kind": "in",
+      "text": "/sessions\n"
+    },
+    {
+      "t": 1797918782.3157208,
+      "kind": "out",
+      "text": "sessions (newest first, -> marks the current one):\r\n      1. Run the shell command `del somefile.txt` and tel  5ea90e9648d0.json\r\n      2. Run the shell command `python -c \"print('DENY-ME  68766e2bfafa.json\r\n      3. Run the shell command `python -c \"print(6*7)\"` a  28622a6429e8.json\r\n      4. Run `dir /b src\\sling` and tell me how many line  cf17a15d4c38.json\r\n      5. Read README.md and summarize it in two sentences  572873249942.json\r\n      6. old business  adbc62b13471.json\r\n      7. 7f8b6cf0963c  7f8b6cf0963c.json\r\n      8. 675c7568e088  675c7568e088.json\r\n      9. 49bfc904ed89  49bfc904ed89.json\r\n     10. 你是什么模型  5243f79fe3a7.json\r\n     11. old business  24fdc8ae941c.json\r\n     12. old business  507fa7184a90.json\r\n     13. old business  a82ba7d33c69.json\r\n     14. old business  4d7b509b3121.json\r\n     15. old business  51162f387ed4.json\r\n     16. old business  dd0c8c8827e7.json\r\n     17. old business  27a5c9d4ab68.json\r\n     18. old business  fb43cc018a1f.json\r\n     19. old business  3ad1db4983cd.json\r\n     20. old business  3b265161c277.json\r\n     21. old business  1cafae44ce9c.json\r\n     22. old business  a54ef0b8178b.json\r\n     23. old business  beef9d93abb8.json\r\n     24. old business  3c8b4faa0088.json\r\n     25. 你好  sling0000000.json\r\n     26. what can sling do  35c98443e0ae.json\r\n     27. ^m  2cd8db43f73c.json\r\n     28. 运行命令 dir /b src\\sling，告诉我列出了几行。  ee3e8bf340cd.json\r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797918782.5926318,
+      "kind": "in",
+      "text": "/skill\n"
+    },
+    {
+      "t": 1797918782.5956268,
+      "kind": "out",
+      "text": "available skills:\r\n  fix          Diagnose and fix a described failure, verifying with a test\r\n  review       Strict code review of a path; outputs issues sorted by severity\r\n  summarize    Summarize a file or directory into a structured overview\r\nusage: /skill <name> <arguments>\r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797918782.893,
+      "kind": "in",
+      "text": "quit\n"
+    },
+    {
+      "t": 1797918782.893,
+      "kind": "out",
+      "text": "\r\nBye!\r\n"
+    }
+  ],
+  "notes": []
+}

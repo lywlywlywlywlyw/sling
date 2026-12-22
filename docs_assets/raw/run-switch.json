@@ -1,7 +1,7 @@
 {
   "profile": "local",
-  "model": "deepseek-flash",
-  "thinking": "enabled",
+  "model": "DeepSeek-V4-Flash",
+  "thinking": "default",
   "task": "Reply with the single word PONG and nothing else. Do not call any tools.",
   "max_turns_main": 50,
   "outcome": "completed",
@@ -10,9 +10,9 @@
   "ok": 0,
   "failed_by_tag": {},
   "calls_by_tool": {},
-  "last_prompt": 3409,
-  "prompt_total": 3409,
+  "last_prompt": 3394,
+  "prompt_total": 3394,
   "completion_total": 3,
-  "wall": 3.41462779045105,
+  "wall": 1.966200351715088,
   "err": ""
 }

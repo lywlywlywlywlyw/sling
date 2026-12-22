@@ -1,729 +1,279 @@
 {
   "id": "repl_hello",
-  "title": "入口 A：交互 REPL — 启动、提问、退出",
-  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
+  "title": "入口 A：交互 REPL — banner、提问、退出",
+  "cmd": "cd D:\\workplace\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
   "exit": 0,
   "timed_out": false,
-  "duration": 9.21,
-  "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nPlease enter your command -> The user wants me to read README.md and summarize in two sentences. I need to call read_file only, no other tools.\r\n[ctx]: 3410 / 300000 tokens, out 67\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nsling is a small (~1,700 lines) but complete Python coding agent built around an agent loop, Pydantic-defined tools, context compaction, request retries, streaming, and session memory, with a readable single-file TUI. It self-reports 80.2% on SWE-bench Verified and 69.44% on Terminal-Bench 2.1 with DeepSeek V4 Flash, and ships adapters for Harbor and SWE-bench cloud scoring plus a Docker-isolated `run_sandbox` tool.\r\n[ctx]: 6124 / 300000 tokens, out 113\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1[calls_tool]: {'read_file': 1}, [failed]: {}[last_prompt]: 6124, [last_prompt_tokens]: 9534, [completion_tokens]: 180[wall]: 2.048177719116211[err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
+  "duration": 26.94,
+  "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> I'll read the README and summarize it.\r\n[ctx]: 3200 / 64000 tokens, out 23\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nSling is a compact, fully readable coding agent written in roughly 1,700 lines of Python, featuring a single agent loop, nine tools, Pydantic-validated tool definitions, streaming and retrying transport, session memory, and both a REPL and TUI interface that work with any OpenAI-compatible endpoint. The README covers installation via `uv`, quick-start setup through `sling login` or environment variables, workspace-restricted safety boundaries (sandbox-only writes, credential scrubbing, approval-required shell calls), instructions for writing custom tools, and notes on the AGENTS.md project-instruction mechanism — while also stating that no license file has been published yet.\r\n[ctx]: 5056 / 64000 tokens, out 168\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5056, [prompt_total]: 8256, [completion_tokens]: 191, [wall]: 19.93s, [err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
   "events": [
     {
-      "t": 1797767327.621355,
+      "t": 1797918430.7260988,
       "kind": "out",
-      "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nPlease enter your command -> "
+      "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797767327.6283255,
+      "t": 1797918430.8511958,
       "kind": "in",
       "text": "Read README.md and summarize it in two sentences. Do not call any other tool.\n"
     },
     {
-      "t": 1797767328.777005,
+      "t": 1797918446.0600936,
       "kind": "out",
-      "text": "The"
+      "text": "I'll read"
     },
     {
-      "t": 1797767328.8287544,
+      "t": 1797918446.1156728,
       "kind": "out",
-      "text": " user"
+      "text": " the README and"
     },
     {
-      "t": 1797767328.8392613,
+      "t": 1797918446.1584978,
       "kind": "out",
-      "text": " wants"
+      "text": " summarize it."
     },
     {
-      "t": 1797767328.8392613,
+      "t": 1797918448.462706,
       "kind": "out",
-      "text": " me"
+      "text": "\r\n[ctx]: 3200 / 64000 tokens, out 23\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nSling is a"
     },
     {
-      "t": 1797767328.8398988,
+      "t": 1797918448.505047,
       "kind": "out",
-      "text": " to"
+      "text": " compact"
     },
     {
-      "t": 1797767328.8490431,
+      "t": 1797918448.5523965,
       "kind": "out",
-      "text": " read"
+      "text": ", fully"
     },
     {
-      "t": 1797767328.8490431,
+      "t": 1797918448.6155448,
       "kind": "out",
-      "text": " READ"
+      "text": " readable coding agent written"
     },
     {
-      "t": 1797767328.8490431,
+      "t": 1797918448.6591265,
       "kind": "out",
-      "text": "ME"
+      "text": " in roughly"
     },
     {
-      "t": 1797767328.8490431,
+      "t": 1797918448.712768,
       "kind": "out",
-      "text": ".md"
+      "text": " 1,700 lines of"
     },
     {
-      "t": 1797767328.8501832,
+      "t": 1797918448.7496028,
+      "kind": "out",
+      "text": " Python, featuring a single"
+    },
+    {
+      "t": 1797918448.7817404,
+      "kind": "out",
+      "text": " agent loop, nine tools,"
+    },
+    {
+      "t": 1797918449.171781,
+      "kind": "out",
+      "text": " Pydantic-"
+    },
+    {
+      "t": 1797918449.171781,
+      "kind": "out",
+      "text": "validated tool"
+    },
+    {
+      "t": 1797918449.171781,
+      "kind": "out",
+      "text": " definitions, streaming and"
+    },
+    {
+      "t": 1797918449.171781,
+      "kind": "out",
+      "text": " retry"
+    },
+    {
+      "t": 1797918449.1723094,
+      "kind": "out",
+      "text": "ing transport, session memory,"
+    },
+    {
+      "t": 1797918449.1723094,
       "kind": "out",
       "text": " and"
     },
     {
-      "t": 1797767328.8501832,
+      "t": 1797918449.1723094,
       "kind": "out",
-      "text": " summarize"
+      "text": " both a REPL and T"
     },
     {
-      "t": 1797767328.8583858,
+      "t": 1797918449.1729848,
       "kind": "out",
-      "text": " in"
+      "text": "UI interface"
     },
     {
-      "t": 1797767328.8694382,
+      "t": 1797918449.3040862,
       "kind": "out",
-      "text": " two"
+      "text": " that"
     },
     {
-      "t": 1797767328.8694382,
+      "t": 1797918449.4439816,
       "kind": "out",
-      "text": " sentences"
+      "text": " work"
     },
     {
-      "t": 1797767328.8699653,
+      "t": 1797918449.531075,
       "kind": "out",
-      "text": "."
+      "text": " with any OpenAI-compatible endpoint"
     },
     {
-      "t": 1797767328.8699653,
+      "t": 1797918449.5742888,
       "kind": "out",
-      "text": " I"
+      "text": ". The README covers"
     },
     {
-      "t": 1797767328.8699653,
+      "t": 1797918449.6185403,
       "kind": "out",
-      "text": " need"
+      "text": " installation via `uv`,"
     },
     {
-      "t": 1797767328.8790257,
+      "t": 1797918449.6562974,
       "kind": "out",
-      "text": " to"
+      "text": " quick-start"
     },
     {
-      "t": 1797767328.8790257,
+      "t": 1797918449.6943629,
       "kind": "out",
-      "text": " call"
+      "text": " setup through `sling login"
     },
     {
-      "t": 1797767328.8887098,
+      "t": 1797918450.0081866,
       "kind": "out",
-      "text": " read"
+      "text": "` or"
     },
     {
-      "t": 1797767328.8887098,
+      "t": 1797918450.0081866,
       "kind": "out",
-      "text": "_file"
+      "text": " environment variables,"
     },
     {
-      "t": 1797767328.8892488,
+      "t": 1797918450.009459,
       "kind": "out",
-      "text": " only"
+      "text": " workspace"
     },
     {
-      "t": 1797767328.8999193,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767328.9004693,
-      "kind": "out",
-      "text": " no"
-    },
-    {
-      "t": 1797767328.9004693,
-      "kind": "out",
-      "text": " other"
-    },
-    {
-      "t": 1797767328.9105535,
-      "kind": "out",
-      "text": " tools"
-    },
-    {
-      "t": 1797767328.9105535,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767329.455571,
-      "kind": "out",
-      "text": "\r\n[ctx]: 3410 / 300000 tokens, out 67\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\ns"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": "ling"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": " is"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": " a"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": " small"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": " (~"
-    },
-    {
-      "t": 1797767329.4561443,
-      "kind": "out",
-      "text": "1"
-    },
-    {
-      "t": 1797767329.4571524,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4571524,
-      "kind": "out",
-      "text": "700"
-    },
-    {
-      "t": 1797767329.4571524,
-      "kind": "out",
-      "text": " lines"
-    },
-    {
-      "t": 1797767329.4581873,
-      "kind": "out",
-      "text": ")"
-    },
-    {
-      "t": 1797767329.4581873,
-      "kind": "out",
-      "text": " but"
-    },
-    {
-      "t": 1797767329.4581873,
-      "kind": "out",
-      "text": " complete"
-    },
-    {
-      "t": 1797767329.4581873,
-      "kind": "out",
-      "text": " Python"
-    },
-    {
-      "t": 1797767329.4587724,
-      "kind": "out",
-      "text": " coding"
-    },
-    {
-      "t": 1797767329.4587724,
-      "kind": "out",
-      "text": " agent"
-    },
-    {
-      "t": 1797767329.4587724,
-      "kind": "out",
-      "text": " built"
-    },
-    {
-      "t": 1797767329.4587724,
-      "kind": "out",
-      "text": " around"
-    },
-    {
-      "t": 1797767329.4593077,
-      "kind": "out",
-      "text": " an"
-    },
-    {
-      "t": 1797767329.4593077,
-      "kind": "out",
-      "text": " agent"
-    },
-    {
-      "t": 1797767329.45993,
-      "kind": "out",
-      "text": " loop"
-    },
-    {
-      "t": 1797767329.45993,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.45993,
-      "kind": "out",
-      "text": " P"
-    },
-    {
-      "t": 1797767329.45993,
-      "kind": "out",
-      "text": "yd"
-    },
-    {
-      "t": 1797767329.4604597,
-      "kind": "out",
-      "text": "antic"
-    },
-    {
-      "t": 1797767329.4604597,
-      "kind": "out",
-      "text": "-defined"
-    },
-    {
-      "t": 1797767329.4604597,
-      "kind": "out",
-      "text": " tools"
-    },
-    {
-      "t": 1797767329.4604597,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4610713,
-      "kind": "out",
-      "text": " context"
-    },
-    {
-      "t": 1797767329.4615948,
-      "kind": "out",
-      "text": " compaction"
-    },
-    {
-      "t": 1797767329.4615948,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4615948,
-      "kind": "out",
-      "text": " request"
-    },
-    {
-      "t": 1797767329.4738367,
-      "kind": "out",
-      "text": " ret"
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": "ries"
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": " streaming"
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": " and"
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": " session"
-    },
-    {
-      "t": 1797767329.4743783,
-      "kind": "out",
-      "text": " memory"
-    },
-    {
-      "t": 1797767329.4753838,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.4753838,
-      "kind": "out",
-      "text": " with"
-    },
-    {
-      "t": 1797767329.4753838,
-      "kind": "out",
-      "text": " a"
-    },
-    {
-      "t": 1797767329.484165,
-      "kind": "out",
-      "text": " readable"
-    },
-    {
-      "t": 1797767329.4903054,
-      "kind": "out",
-      "text": " single"
-    },
-    {
-      "t": 1797767329.4910462,
-      "kind": "out",
-      "text": "-file"
-    },
-    {
-      "t": 1797767329.4910462,
-      "kind": "out",
-      "text": " T"
-    },
-    {
-      "t": 1797767329.5013971,
-      "kind": "out",
-      "text": "UI"
-    },
-    {
-      "t": 1797767329.5013971,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767329.5019028,
-      "kind": "out",
-      "text": " It"
-    },
-    {
-      "t": 1797767329.5019028,
-      "kind": "out",
-      "text": " self"
-    },
-    {
-      "t": 1797767329.5138478,
+      "t": 1797918450.009459,
       "kind": "out",
       "text": "-re"
     },
     {
-      "t": 1797767329.5138478,
+      "t": 1797918450.009962,
       "kind": "out",
-      "text": "ports"
+      "text": "stricted safety boundaries"
     },
     {
-      "t": 1797767329.5138478,
+      "t": 1797918450.009962,
       "kind": "out",
-      "text": " "
+      "text": " (sandbox"
     },
     {
-      "t": 1797767329.5285537,
+      "t": 1797918450.0153515,
       "kind": "out",
-      "text": "80"
+      "text": "-only writes, credential"
     },
     {
-      "t": 1797767329.5285537,
+      "t": 1797918450.0718858,
       "kind": "out",
-      "text": "."
+      "text": " scrub"
     },
     {
-      "t": 1797767329.5285537,
+      "t": 1797918450.1220887,
       "kind": "out",
-      "text": "2"
+      "text": "bing, approval"
     },
     {
-      "t": 1797767329.5380938,
+      "t": 1797918450.155787,
       "kind": "out",
-      "text": "%"
+      "text": "-required"
     },
     {
-      "t": 1797767329.5380938,
+      "t": 1797918450.2043996,
       "kind": "out",
-      "text": " on"
+      "text": " shell"
     },
     {
-      "t": 1797767329.5380938,
+      "t": 1797918450.260964,
       "kind": "out",
-      "text": " SW"
+      "text": " calls), instructions"
     },
     {
-      "t": 1797767329.5380938,
+      "t": 1797918450.2981656,
       "kind": "out",
-      "text": "E"
+      "text": " for writing"
     },
     {
-      "t": 1797767329.5387158,
+      "t": 1797918450.3662653,
       "kind": "out",
-      "text": "-b"
+      "text": " custom tools, and notes"
     },
     {
-      "t": 1797767329.5387158,
-      "kind": "out",
-      "text": "ench"
-    },
-    {
-      "t": 1797767329.5439982,
-      "kind": "out",
-      "text": " Verified"
-    },
-    {
-      "t": 1797767329.5445237,
-      "kind": "out",
-      "text": " and"
-    },
-    {
-      "t": 1797767329.555559,
-      "kind": "out",
-      "text": " "
-    },
-    {
-      "t": 1797767329.555559,
-      "kind": "out",
-      "text": "69"
-    },
-    {
-      "t": 1797767329.555559,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767329.5561244,
-      "kind": "out",
-      "text": "44"
-    },
-    {
-      "t": 1797767329.5667412,
-      "kind": "out",
-      "text": "%"
-    },
-    {
-      "t": 1797767329.5667412,
+      "t": 1797918450.3662653,
       "kind": "out",
       "text": " on"
     },
     {
-      "t": 1797767329.5673146,
+      "t": 1797918450.4273295,
       "kind": "out",
-      "text": " Terminal"
+      "text": " the"
     },
     {
-      "t": 1797767329.5673146,
+      "t": 1797918450.4634852,
       "kind": "out",
-      "text": "-B"
+      "text": " AGENTS.md project"
     },
     {
-      "t": 1797767329.5673146,
+      "t": 1797918450.5245242,
       "kind": "out",
-      "text": "ench"
+      "text": "-instruction mechanism"
     },
     {
-      "t": 1797767329.5673146,
+      "t": 1797918450.5632803,
       "kind": "out",
-      "text": " "
+      "text": " —"
     },
     {
-      "t": 1797767329.5758638,
+      "t": 1797918450.5793073,
       "kind": "out",
-      "text": "2"
+      "text": " while"
     },
     {
-      "t": 1797767329.5758638,
+      "t": 1797918450.6586814,
       "kind": "out",
-      "text": "."
+      "text": " also stating"
     },
     {
-      "t": 1797767329.5764155,
+      "t": 1797918450.6586814,
       "kind": "out",
-      "text": "1"
+      "text": " that no license file has been"
     },
     {
-      "t": 1797767329.5764155,
+      "t": 1797918450.7141626,
       "kind": "out",
-      "text": " with"
+      "text": " published yet."
     },
     {
-      "t": 1797767329.5764155,
+      "t": 1797918450.7930746,
       "kind": "out",
-      "text": " Deep"
+      "text": "\r\n[ctx]: 5056 / 64000 tokens, out 168\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5056, [prompt_total]: 8256, [completion_tokens]: 191, [wall]: 19.93s, [err]: \r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797767329.5769315,
-      "kind": "out",
-      "text": "Se"
-    },
-    {
-      "t": 1797767329.5886097,
-      "kind": "out",
-      "text": "ek"
-    },
-    {
-      "t": 1797767329.5886097,
-      "kind": "out",
-      "text": " V"
-    },
-    {
-      "t": 1797767329.5886097,
-      "kind": "out",
-      "text": "4"
-    },
-    {
-      "t": 1797767329.5886097,
-      "kind": "out",
-      "text": " Flash"
-    },
-    {
-      "t": 1797767329.5891805,
-      "kind": "out",
-      "text": ","
-    },
-    {
-      "t": 1797767329.5891805,
-      "kind": "out",
-      "text": " and"
-    },
-    {
-      "t": 1797767329.5987802,
-      "kind": "out",
-      "text": " ships"
-    },
-    {
-      "t": 1797767329.5987802,
-      "kind": "out",
-      "text": " adapt"
-    },
-    {
-      "t": 1797767329.6097577,
-      "kind": "out",
-      "text": "ers"
-    },
-    {
-      "t": 1797767329.6097577,
-      "kind": "out",
-      "text": " for"
-    },
-    {
-      "t": 1797767329.6097577,
-      "kind": "out",
-      "text": " Harbor"
-    },
-    {
-      "t": 1797767329.6102273,
-      "kind": "out",
-      "text": " and"
-    },
-    {
-      "t": 1797767329.6196778,
-      "kind": "out",
-      "text": " SW"
-    },
-    {
-      "t": 1797767329.6196778,
-      "kind": "out",
-      "text": "E"
-    },
-    {
-      "t": 1797767329.6202695,
-      "kind": "out",
-      "text": "-b"
-    },
-    {
-      "t": 1797767329.6202695,
-      "kind": "out",
-      "text": "ench"
-    },
-    {
-      "t": 1797767329.6202695,
-      "kind": "out",
-      "text": " cloud"
-    },
-    {
-      "t": 1797767329.6352625,
-      "kind": "out",
-      "text": " scoring"
-    },
-    {
-      "t": 1797767329.6352625,
-      "kind": "out",
-      "text": " plus"
-    },
-    {
-      "t": 1797767329.6426444,
-      "kind": "out",
-      "text": " a"
-    },
-    {
-      "t": 1797767329.6426444,
-      "kind": "out",
-      "text": " Docker"
-    },
-    {
-      "t": 1797767329.6527493,
-      "kind": "out",
-      "text": "-is"
-    },
-    {
-      "t": 1797767329.6647465,
-      "kind": "out",
-      "text": "olated"
-    },
-    {
-      "t": 1797767329.6647465,
-      "kind": "out",
-      "text": " `"
-    },
-    {
-      "t": 1797767329.6647465,
-      "kind": "out",
-      "text": "run"
-    },
-    {
-      "t": 1797767329.6647465,
-      "kind": "out",
-      "text": "_s"
-    },
-    {
-      "t": 1797767329.67258,
-      "kind": "out",
-      "text": "and"
-    },
-    {
-      "t": 1797767329.67258,
-      "kind": "out",
-      "text": "box"
-    },
-    {
-      "t": 1797767329.6731865,
-      "kind": "out",
-      "text": "`"
-    },
-    {
-      "t": 1797767329.6731865,
-      "kind": "out",
-      "text": " tool"
-    },
-    {
-      "t": 1797767329.6731865,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767329.678015,
-      "kind": "out",
-      "text": "\r\n[ctx]: 6124 / 300000 tokens, out 113\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1[calls_tool]: {'read_file': 1}, [failed]: {}[last_prompt]: 6124, [last_prompt_tokens]: 9534, [completion_tokens]: 180[wall]: 2.048177719116211[err]: \r\n\r\nPlease enter your command -> "
-    },
-    {
-      "t": 1797767329.7311628,
+      "t": 1797918450.9897718,
       "kind": "in",
       "text": "quit\n"
     },
     {
-      "t": 1797767329.7327,
+      "t": 1797918450.9987829,
       "kind": "out",
       "text": "[save successfully!]\r\n\r\nBye!\r\n"
     }

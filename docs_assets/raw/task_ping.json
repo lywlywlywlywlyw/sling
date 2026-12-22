@@ -1,26 +1,21 @@
 {
   "id": "task_ping",
   "title": "入口 B：单次任务 — 最小成功运行与遥测 JSON",
-  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling --task \"Reply with the single word PONG and nothing else. Do not call any tools.\" --telemetry-out docs_assets/raw/run-ping.json",
+  "cmd": "cd D:\\workplace\\sling; D:\\uv\\bin\\uv.exe run --locked sling --task \"Reply with the single word PONG and nothing else. Do not call any tools.\" --telemetry-out docs_assets/raw/run-ping.json",
   "exit": 0,
   "timed_out": false,
-  "duration": 3.9,
-  "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nPONG\r\n[ctx]: 3409 / 300000 tokens, out 3\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"deepseek-v4-flash\", \"thinking\": \"enabled\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3409, \"prompt_total\": 3409, \"completion_total\": 3, \"wall\": 1.4263489246368408, \"err\": \"\"}\r\n",
+  "duration": 20.43,
+  "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = True/True, turns = 50, wall = None\r\nPONG\r\n[ctx]: 3200 / 64000 tokens, out 4\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3200, \"prompt_total\": 3200, \"completion_total\": 4, \"wall\": 18.08239245414734, \"err\": \"\"}\r\n",
   "events": [
     {
-      "t": 1797765538.9969277,
+      "t": 1797918981.0414102,
       "kind": "out",
-      "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\nP"
+      "text": "[sling]: profile = local, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = True/True, turns = 50, wall = None\r\nPONG"
     },
     {
-      "t": 1797765539.007478,
+      "t": 1797918981.0557013,
       "kind": "out",
-      "text": "ONG"
-    },
-    {
-      "t": 1797765539.021945,
-      "kind": "out",
-      "text": "\r\n[ctx]: 3409 / 300000 tokens, out 3\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"deepseek-v4-flash\", \"thinking\": \"enabled\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3409, \"prompt_total\": 3409, \"completion_total\": 3, \"wall\": 1.4263489246368408, \"err\": \"\"}\r\n"
+      "text": "\r\n[ctx]: 3200 / 64000 tokens, out 4\r\n####SLING_RUN####{\"profile\": \"local\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 50, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3200, \"prompt_total\": 3200, \"completion_total\": 4, \"wall\": 18.08239245414734, \"err\": \"\"}\r\n"
     }
   ],
   "notes": []

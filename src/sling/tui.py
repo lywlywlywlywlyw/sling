@@ -252,7 +252,7 @@ class InlinePermission(Static):
         height: auto; padding: 0 2; margin: 0 2 1 2;
         border: round #6edbc5; background: #172433;
     }
-    InlinePermission:focus { border: bold #6edbc5; }
+    InlinePermission:focus { border: heavy #6edbc5; }
     """
 
     CHOICES = (("allow", "Allow once", "y"),
@@ -1162,8 +1162,11 @@ class SlingApp(App):
 
     async def run_agent(self, prompt: str) -> None:
         try:
+            # SLING_TUI_PYTHON lets embedders pin the worker interpreter (the
+            # ephemeral `uv run --script` env has no sling installed)
+            worker_python = os.environ.get("SLING_TUI_PYTHON") or sys.executable
             self.proc = await asyncio.create_subprocess_exec(
-                sys.executable, "-u", "-m", "sling.tui", "--worker",
+                worker_python, "-u", "-m", "sling.tui", "--worker",
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT, cwd=ROOT, start_new_session=True,
                 limit=64 * 1024 * 1024)

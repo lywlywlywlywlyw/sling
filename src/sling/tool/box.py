@@ -134,6 +134,11 @@ def _ask_human(tool_call, cfg = CONFIG, executor: 'ToolExecution|None' = None) -
     ans = input(C.prompt(prompt)).strip().lower()
     if ans in ('always', 'a') and executor is not None:
         executor.always_allow.add(tool_call.function.name)
+        # the REPL creates a fresh ToolExecution per turn; mirror the grant
+        # onto the agent so "always" really means this session, not this turn
+        session_set = getattr(executor, 'session_always_allow', None)
+        if session_set is not None:
+            session_set.add(tool_call.function.name)
         return True
     if ans not in cfg.AGREE:
         return False

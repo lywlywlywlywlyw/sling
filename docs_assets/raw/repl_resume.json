@@ -1,264 +1,69 @@
 {
   "id": "repl_resume",
-  "title": "入口 A：会话记忆 — 启动时询问是否继续上次对话",
-  "cmd": "cd D:\\easycode\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
+  "title": "REPL 会话切换：/resume 选择历史会话",
+  "cmd": "cd D:\\workplace\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
   "exit": 0,
   "timed_out": false,
-  "duration": 8.91,
-  "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nFound the memory, want to continue the conversation?(yes/no) -> \r\nPlease enter your command -> The user asks what they asked in the previous session. The previous message in this conversation was \"what is 1 + 1\". Answer in one line.You asked: \"what is 1 + 1\".\r\n[ctx]: 2219 / 300000 tokens, out 45\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0[calls_tool]: {}, [failed]: {}[last_prompt]: 2219, [last_prompt_tokens]: 2219, [completion_tokens]: 45[wall]: 1.4612500667572021[err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
+  "duration": 12.81,
+  "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> sessions (newest first, -> marks the current one):\r\n      1. old business  captureseed.json\r\n      2. Run the shell command `del somefile.txt` and tel  5ea90e9648d0.json\r\n      3. Run the shell command `python -c \"print('DENY-ME  68766e2bfafa.json\r\n      4. Run the shell command `python -c \"print(6*7)\"` a  28622a6429e8.json\r\n      5. Run `dir /b src\\sling` and tell me how many line  cf17a15d4c38.json\r\n      6. Read README.md and summarize it in two sentences  572873249942.json\r\n      7. old business  adbc62b13471.json\r\n      8. 7f8b6cf0963c  7f8b6cf0963c.json\r\n      9. 675c7568e088  675c7568e088.json\r\n     10. 49bfc904ed89  49bfc904ed89.json\r\n     11. 你是什么模型  5243f79fe3a7.json\r\n     12. old business  24fdc8ae941c.json\r\n     13. old business  507fa7184a90.json\r\n     14. old business  a82ba7d33c69.json\r\n     15. old business  4d7b509b3121.json\r\n     16. old business  51162f387ed4.json\r\n     17. old business  dd0c8c8827e7.json\r\n     18. old business  27a5c9d4ab68.json\r\n     19. old business  fb43cc018a1f.json\r\n     20. old business  3ad1db4983cd.json\r\n     21. old business  3b265161c277.json\r\n     22. old business  1cafae44ce9c.json\r\n     23. old business  a54ef0b8178b.json\r\n     24. old business  beef9d93abb8.json\r\n     25. old business  3c8b4faa0088.json\r\n     26. 你好  sling0000000.json\r\n     27. what can sling do  35c98443e0ae.json\r\n     28. ^m  2cd8db43f73c.json\r\n     29. 运行命令 dir /b src\\sling，告诉我列出了几行。  ee3e8bf340cd.json\r\n\r\nPlease enter your command -> resumed session old business\r\n\r\nPlease enter your command -> You asked \"what is 1 + 1?\"\r\n[ctx]: 2038 / 64000 tokens, out 90\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0 [calls_tool]: {}, [failed]: {}\r\n[last_prompt]: 2038, [prompt_total]: 2038, [completion_tokens]: 90, [wall]: 4.96s, [err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
   "events": [
     {
-      "t": 1797767778.7280405,
+      "t": 1797918789.718741,
       "kind": "out",
-      "text": "[sling]: profile = local, model = deepseek-v4-flash, work_space = D:\\easycode\\sling, guard = True/True, turns = 50, wall = None\r\n\r\nFound the memory, want to continue the conversation?(yes/no) -> "
+      "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797767778.8678539,
+      "t": 1797918790.0055184,
       "kind": "in",
-      "text": "yes\n"
+      "text": "/sessions\n"
     },
     {
-      "t": 1797767778.9417691,
+      "t": 1797918790.0168674,
       "kind": "out",
-      "text": "\r\nPlease enter your command -> "
+      "text": "sessions (newest first, -> marks the current one):\r\n      1. old business  captureseed.json\r\n      2. Run the shell command `del somefile.txt` and tel  5ea90e9648d0.json\r\n      3. Run the shell command `python -c \"print('DENY-ME  68766e2bfafa.json\r\n      4. Run the shell command `python -c \"print(6*7)\"` a  28622a6429e8.json\r\n      5. Run `dir /b src\\sling` and tell me how many line  cf17a15d4c38.json\r\n      6. Read README.md and summarize it in two sentences  572873249942.json\r\n      7. old business  adbc62b13471.json\r\n      8. 7f8b6cf0963c  7f8b6cf0963c.json\r\n      9. 675c7568e088  675c7568e088.json\r\n     10. 49bfc904ed89  49bfc904ed89.json\r\n     11. 你是什么模型  5243f79fe3a7.json\r\n     12. old business  24fdc8ae941c.json\r\n     13. old business  507fa7184a90.json\r\n     14. old business  a82ba7d33c69.json\r\n     15. old business  4d7b509b3121.json\r\n     16. old business  51162f387ed4.json\r\n     17. old business  dd0c8c8827e7.json\r\n     18. old business  27a5c9d4ab68.json\r\n     19. old business  fb43cc018a1f.json\r\n     20. old business  3ad1db4983cd.json\r\n     21. old business  3b265161c277.json\r\n     22. old business  1cafae44ce9c.json\r\n     23. old business  a54ef0b8178b.json\r\n     24. old business  beef9d93abb8.json\r\n     25. old business  3c8b4faa0088.json\r\n     26. 你好  sling0000000.json\r\n     27. what can sling do  35c98443e0ae.json\r\n     28. ^m  2cd8db43f73c.json\r\n     29. 运行命令 dir /b src\\sling，告诉我列出了几行。  ee3e8bf340cd.json\r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797767779.1688204,
+      "t": 1797918790.3061335,
+      "kind": "in",
+      "text": "/resume 1\n"
+    },
+    {
+      "t": 1797918790.3061335,
+      "kind": "out",
+      "text": "resumed session old business\r\n\r\nPlease enter your command -> "
+    },
+    {
+      "t": 1797918790.6063786,
       "kind": "in",
       "text": "What did I ask you in the previous session? Answer in one line.\n"
     },
     {
-      "t": 1797767780.4338875,
+      "t": 1797918795.21315,
       "kind": "out",
-      "text": "The"
+      "text": "You asked \"what"
     },
     {
-      "t": 1797767780.4672556,
+      "t": 1797918795.2138064,
       "kind": "out",
-      "text": " user"
+      "text": " is 1 + 1"
     },
     {
-      "t": 1797767780.4814012,
+      "t": 1797918795.3586757,
       "kind": "out",
-      "text": " asks"
+      "text": "?\""
     },
     {
-      "t": 1797767780.4814012,
+      "t": 1797918795.569267,
       "kind": "out",
-      "text": " what"
+      "text": "\r\n[ctx]: 2038 / 64000 tokens, out 90\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0 [calls_tool]: {}, [failed]: {}\r\n[last_prompt]: 2038, [prompt_total]: 2038, [completion_tokens]: 90, [wall]: 4.96s, [err]: \r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797767780.4814012,
-      "kind": "out",
-      "text": " they"
-    },
-    {
-      "t": 1797767780.4970539,
-      "kind": "out",
-      "text": " asked"
-    },
-    {
-      "t": 1797767780.4970539,
-      "kind": "out",
-      "text": " in"
-    },
-    {
-      "t": 1797767780.4970539,
-      "kind": "out",
-      "text": " the"
-    },
-    {
-      "t": 1797767780.4970539,
-      "kind": "out",
-      "text": " previous"
-    },
-    {
-      "t": 1797767780.5055244,
-      "kind": "out",
-      "text": " session"
-    },
-    {
-      "t": 1797767780.5055244,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767780.5060837,
-      "kind": "out",
-      "text": " The"
-    },
-    {
-      "t": 1797767780.5221953,
-      "kind": "out",
-      "text": " previous"
-    },
-    {
-      "t": 1797767780.5221953,
-      "kind": "out",
-      "text": " message"
-    },
-    {
-      "t": 1797767780.5266314,
-      "kind": "out",
-      "text": " in"
-    },
-    {
-      "t": 1797767780.5266314,
-      "kind": "out",
-      "text": " this"
-    },
-    {
-      "t": 1797767780.543329,
-      "kind": "out",
-      "text": " conversation"
-    },
-    {
-      "t": 1797767780.543329,
-      "kind": "out",
-      "text": " was"
-    },
-    {
-      "t": 1797767780.543329,
-      "kind": "out",
-      "text": " \""
-    },
-    {
-      "t": 1797767780.5438604,
-      "kind": "out",
-      "text": "what"
-    },
-    {
-      "t": 1797767780.5438604,
-      "kind": "out",
-      "text": " is"
-    },
-    {
-      "t": 1797767780.5438604,
-      "kind": "out",
-      "text": " "
-    },
-    {
-      "t": 1797767780.5438604,
-      "kind": "out",
-      "text": "1"
-    },
-    {
-      "t": 1797767780.54438,
-      "kind": "out",
-      "text": " +"
-    },
-    {
-      "t": 1797767780.54438,
-      "kind": "out",
-      "text": " "
-    },
-    {
-      "t": 1797767780.54438,
-      "kind": "out",
-      "text": "1"
-    },
-    {
-      "t": 1797767780.561818,
-      "kind": "out",
-      "text": "\"."
-    },
-    {
-      "t": 1797767780.562373,
-      "kind": "out",
-      "text": " Answer"
-    },
-    {
-      "t": 1797767780.5728712,
-      "kind": "out",
-      "text": " in"
-    },
-    {
-      "t": 1797767780.5733988,
-      "kind": "out",
-      "text": " one"
-    },
-    {
-      "t": 1797767780.5733988,
-      "kind": "out",
-      "text": " line"
-    },
-    {
-      "t": 1797767780.5740635,
-      "kind": "out",
-      "text": "."
-    },
-    {
-      "t": 1797767780.5938532,
-      "kind": "out",
-      "text": "You"
-    },
-    {
-      "t": 1797767780.5946372,
-      "kind": "out",
-      "text": " asked"
-    },
-    {
-      "t": 1797767780.5952091,
-      "kind": "out",
-      "text": ":"
-    },
-    {
-      "t": 1797767780.600118,
-      "kind": "out",
-      "text": " \""
-    },
-    {
-      "t": 1797767780.600118,
-      "kind": "out",
-      "text": "what"
-    },
-    {
-      "t": 1797767780.6007292,
-      "kind": "out",
-      "text": " is"
-    },
-    {
-      "t": 1797767780.6007292,
-      "kind": "out",
-      "text": " "
-    },
-    {
-      "t": 1797767780.601273,
-      "kind": "out",
-      "text": "1"
-    },
-    {
-      "t": 1797767780.601273,
-      "kind": "out",
-      "text": " +"
-    },
-    {
-      "t": 1797767780.620523,
-      "kind": "out",
-      "text": " "
-    },
-    {
-      "t": 1797767780.6210675,
-      "kind": "out",
-      "text": "1"
-    },
-    {
-      "t": 1797767780.6210675,
-      "kind": "out",
-      "text": "\"."
-    },
-    {
-      "t": 1797767780.6316454,
-      "kind": "out",
-      "text": "\r\n[ctx]: 2219 / 300000 tokens, out 45\r\n[outcome]: completed, [calls]: 0, [turns]: 1, [ok]: 0[calls_tool]: {}, [failed]: {}[last_prompt]: 2219, [last_prompt_tokens]: 2219, [completion_tokens]: 45[wall]: 1.4612500667572021[err]: \r\n\r\nPlease enter your command -> "
-    },
-    {
-      "t": 1797767780.6706986,
+      "t": 1797918795.7136576,
       "kind": "in",
       "text": "quit\n"
     },
     {
-      "t": 1797767780.6717129,
+      "t": 1797918795.716233,
       "kind": "out",
       "text": "[save successfully!]\r\n\r\nBye!\r\n"
     }

@@ -83,14 +83,19 @@ def line_classes(line: str) -> str:
             or "[duplicate]:" in line or "[stale]:" in line \
             or "[exists]:" in line or "[need_full]:" in line \
             or "[denied]" in line or "PermissionError" in line \
-            or "[access_denied]:" in line:
+            or "[access_denied]:" in line or "matches a deny policy" in line:
         return "err"
     if TOOL_RE.match(line):
         return "tool"
     if line.startswith("Please enter your command ->") \
+            or line.startswith("ALLOW or Not(yes / always / no) ->") \
             or line.startswith("ALLOW or Not(yes/no) ->") \
+            or line.startswith("允许吗？") \
+            or line.startswith("请输入你的任务 ->") \
             or line.startswith("the agent will use the tool:") \
-            or line.startswith("Found the memory, want to continue"):
+            or line.startswith("Agent 想调用工具:") \
+            or line.startswith("Found the memory, want to continue") \
+            or line.startswith("number (empty cancels) ->"):
         return "prompt"
     if line.startswith("PS "):
         return "ps"
@@ -129,12 +134,24 @@ def split_segments(line: str, kind: str):
     if line.startswith("Please enter your command ->") and "->" in line:
         i = line.index("->") + 2
         return [(line[:i], C_YELLOW), (line[i:].lstrip(), C_CMD)]
-    if line.startswith("ALLOW or Not(yes/no) ->"):
+    if line.startswith("请输入你的任务 ->") and "->" in line:
+        i = line.index("->") + 2
+        return [(line[:i], C_YELLOW), (line[i:].lstrip(), C_CMD)]
+    if line.startswith("ALLOW or Not(yes / always / no) ->") \
+            or line.startswith("ALLOW or Not(yes/no) ->") \
+            or line.startswith("允许吗？") \
+            or line.startswith("number (empty cancels) ->"):
         return [(line, C_YELLOW)]
-    if line.startswith("the agent will use the tool:"):
+    if line.startswith("the agent will use the tool:") \
+            or line.startswith("Agent 想调用工具:"):
         return [(line, C_YELLOW)]
     if line.startswith("Found the memory"):
         return [(line, C_YELLOW)]
+    if line.startswith("available skills:") or line.startswith("可用 skill:") \
+            or line.startswith("sessions (newest first") \
+            or line.startswith("会话（最新在前") \
+            or line.startswith("usage: /skill") or line.startswith("用法: /skill"):
+        return [(line, C_DIM)]
     return [(line, color_for(kind, line))]
 
 

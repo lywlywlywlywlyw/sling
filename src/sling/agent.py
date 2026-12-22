@@ -75,6 +75,9 @@ class SlingAgent:
         self.last_usage = None
         self.last_reasoning = ''
         self._pending_cfg = None
+        # tools approved with "always" at the prompt: lives on the agent, not
+        # on a per-turn ToolExecution, so it survives across REPL turns
+        self.session_always_allow: set[str] = set()
         return
 
     def _migrate_legacy_memory(self, cfg = CONFIG):
@@ -477,6 +480,8 @@ class SlingAgent:
             print(C.dim(f'[skill]: {skill.name}'))
             self.message.append({'role': 'user', 'content': prompt})
             executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
+            executer.always_allow = set(self.session_always_allow)
+            executer.session_always_allow = self.session_always_allow
             result = self._run_turn(client, executer, cfg = cfg)
             self._save_memory(quiet=True)
             print(C.dim(
@@ -609,6 +614,9 @@ class SlingAgent:
             )
             pending_exits = False
             executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
+            # "always" grants from earlier turns keep approving silently
+            executer.always_allow = set(self.session_always_allow)
+            executer.session_always_allow = self.session_always_allow
             result = self._run_turn(client, executer, cfg = cfg)
             self._save_memory(quiet=True)
             print(C.dim(

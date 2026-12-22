@@ -4,9 +4,9 @@
 > PowerShell 中执行，捕获终端输出（API Key 打码），再渲染成下图。
 > 截图文件在 [`docs_assets/img/`](docs_assets/img/)，原始输出在 [`docs_assets/raw/`](docs_assets/raw/)。
 >
-> 运行环境：Windows / PowerShell 5.1 / uv 0.13.13 / Python 3.12.16。
-> 除第 6 章外的截图走 DeepSeek 端点（保证可复现）；
-> 第 6 章直接用项目 `.env` 里的 **AMD Radeon Cloud**（`GLM-5.3-Flash`）配置。
+> 运行环境：Windows / PowerShell 5.1 / uv 0.13.13 / Python 3.12.16 / sling v0.6.0。
+> 全部截图走项目 `.env` 里的 **AMD Radeon Cloud**（`GLM-5.3-Flash`）配置，
+> 与你 clone 后的默认环境一致。
 
 ---
 
@@ -24,20 +24,38 @@ uv run --locked python -c "import sys; print('python', sys.version.split()[0]); 
 
 看到 `uv 0.13.13`、`python 3.12.16`、`tools registered: 9` 就绪。
 
-> 如果连 `--help` 都报 `RuntimeError: [api error] ...`，说明没读到 key，见 [第 9 章](#9-错误场景与自动重试)。
-
 ---
 
 ## 1. 准备：安装与 API Key（只做一次）
 
+### 1.1 安装
+
 ```powershell
-uv sync --locked        # 创建 .venv 并安装锁定依赖，最后显示 Installed 20 packages
-notepad .env            # 写入 key
+uv sync --locked        # 创建 .venv 并安装锁定依赖
 ```
 
-本项目支持两种接口，二选一（`.env` 示例）：
+### 1.2 配置 Key：推荐 `sling login`（v0.6 新增）
 
-**方式 A：AMD Radeon Cloud（当前配置，已实测可用）**
+v0.6 起凭证不再只靠 `.env`——`sling login` 把 key 存进用户目录
+（`~/.sling/credentials.json`），任何工作目录下都能用：
+
+```powershell
+uv run --locked sling login       # 隐藏输入 key，可带 --provider/--base-url/--model
+uv run --locked sling status      # 显示 key 从哪来
+uv run --locked sling logout      # 删除存储的凭证
+```
+
+![sling status 显示 key 来源](docs_assets/img/login_status.png)
+
+`status` 的 `active key source` 一行显示优先级中生效的那一层：
+
+```
+真实环境变量  >  sling login 存储的凭证  >  项目 .env
+```
+
+### 1.3 或者用 `.env`（老方式，仍然支持）
+
+在项目根写 `.env`（已被 `.gitignore` 排除）：
 
 ```ini
 SLING_PROVIDER=openai
@@ -46,63 +64,129 @@ SLING_MODEL=GLM-5.3-Flash
 SLING_API_KEY=rc-开头的 key
 ```
 
-**方式 B：DeepSeek 官方**
-
-```ini
-SLING_PROVIDER=deepseek
-SLING_BASE_URL=https://api.deepseek.com
-SLING_MODEL=deepseek-v4-flash
-SLING_API_KEY=sk-开头的 key
-```
-
-`.env` 已被 `.gitignore` 排除，不会被提交。
+DeepSeek 官方接口同样支持：`SLING_PROVIDER=deepseek`、
+`SLING_BASE_URL=https://api.deepseek.com`、`SLING_MODEL=deepseek-v4-flash`。
 
 ---
 
 ## 2. 入口 A：交互 REPL
 
-启动后进入问答循环，`run_bash` 等危险工具**每次调用都会征求你的同意**。
-
 ```powershell
 uv run --locked sling
 ```
 
+启动后是大字 banner + 上下文行（模型、工作区、守卫状态、轮数上限）：
+
 ### 2.1 提问并退出
 
-在 `Please enter your command ->` 后输入任务，输出实时打印；
-输入 `quit` / `exit` / `bye` 退出（也可按两次 `Ctrl+C`）。
+在 `Please enter your command ->` 后输入任务，输出实时流式打印；
+输入 `quit` / `exit` / `bye` / `/quit` 退出（也可按两次 `Ctrl+C`）。
 
 ![REPL 启动与提问](docs_assets/img/repl_hello.png)
 
-### 2.2 工具确认：输入 yes 放行
+### 2.2 权限系统（v0.6 重做）：四层静态评估
 
-当 Agent 要执行 `run_bash` 时，会停下等你确认，**输入 `yes` 才真正执行**：
+v0.6 在"问你之前"先做一层静态评估，绝大多数日常操作不再打扰你：
 
-![工具确认放行](docs_assets/img/repl_allow.png)
+| 层 | 行为 | 例子 |
+| --- | --- | --- |
+| Tier 1 | **直接拒绝**，不问你 | `del`、`rmdir`、`format`、`shutdown`、`reg delete` |
+| Tier 2 | **强制询问**，allow 名单也绕不过 | 命令里出现绝对路径、`..`、`cd` |
+| Tier 3 | **静默放行**，不问 | `dir`、`type`、`findstr`、`git status`、`echo`、`python -m pytest` |
+| Tier 4 | 按工具默认：`run_bash`/`run_sandbox`/`run_subagent` 要问 | 其它命令形状 |
 
-图中可以看到完整链路：`the agent will use the tool: run_bash: {"command": ...}` →
-你输入 `yes` → 命令执行返回 9 行结果 → 汇总回答。
+`dir` 这类只读命令整个回合静默完成——一个权限提示都没有：
 
-### 2.3 工具确认：输入 no 拒绝
+![安全命令免问：dir 直接执行](docs_assets/img/repl_allow.png)
 
-输入 `no` 则工具**不执行**。Agent 收到 `Failed denied` 后不会重试同一个调用，而是提出替代方案：
+而不在免问名单里的命令（比如 `python 脚本.py`）会弹出三选一：
 
-![工具确认拒绝](docs_assets/img/repl_deny.png)
+```
+the agent will use the tool: run_bash: command="..."
+ALLOW or Not(yes / always / no) ->
+```
 
-### 2.4 会话记忆：继续上次对话
+- `yes`：本次放行
+- `always`：**本会话内**该工具不再问（v0.6 修复：跨回合生效）
+- `no`：拒绝
 
-如果工作目录下存在 `sling.json`，启动时会先问一句。回答 `yes` 就带着上次整段对话继续：
+下图里第一次调用问了，回答 `always`；第二次运行同一命令**没有再问**：
 
-![启动时询问是否继续上次对话](docs_assets/img/repl_resume.png)
+![危险命令确认 + always 免后续](docs_assets/img/repl_allow_yes.png)
 
-> 想开新会话：删掉 `sling.json`，或启动时回答 `no`。
+### 2.3 输入 no 拒绝
+
+输入 `no` 则工具不执行。Agent 收到拒绝后不会重试同一个调用，
+而是说明情况并提出替代方案：
+
+![输入 no 拒绝](docs_assets/img/repl_deny.png)
+
+### 2.4 Tier 1 静态拒绝：连问都不问
+
+`del` 这类破坏性命令在静态层就被拦下（`-> Failed denied`），
+Agent 随后解释发生了什么并给出非破坏性替代方案：
+
+![静态拒绝：del 被直接拦下](docs_assets/img/repl_deny_static.png)
+
+### 2.5 斜杠命令（v0.6 扩充）
+
+REPL 里输入 `/` 开头的命令由本地处理，不进模型：
+
+| 命令 | 作用 |
+| --- | --- |
+| `/model [name]` | 查看或切换模型（不带名字打开列表，先向端点验证名字） |
+| `/new` | 新会话（旧的立即存盘，新会话文件惰性创建） |
+| `/sessions` | 列出所有会话（最新在前，`->` 标当前） |
+| `/resume [n]` | 切到第 n 个会话（不带编号时列出再选） |
+| `/skill [name] [args]` | 运行一个 skill（不带名字列出） |
+| `/help` | 显示命令列表 |
+
+一张图看全 `/help`、`/sessions`、`/skill`：
+
+![REPL 斜杠命令](docs_assets/img/repl_slash.png)
+
+### 2.6 会话存储与 /resume
+
+会话存在 **`~/.sling/sessions/`**（v0.6 起，与 TUI 共享一个库），
+每个会话一个 JSON，标题取你第一条消息。`/resume 1` 切到最新会话，
+接着上次的上下文继续：
+
+![/resume 切换会话](docs_assets/img/repl_resume.png)
+
+> "空会话不落盘"：开了 `/new` 又没说话就退出，不会在列表里留垃圾。
+
+### 2.7 Skill：可复用的指令模板（v0.6 新增）
+
+Skill 是带 frontmatter 的 Markdown 文件，查找顺序
+项目 `.sling/skills/` → `~/.sling/skills/` → 内置。内置三个：
+
+| skill | 用途 |
+| --- | --- |
+| `review` | 按路径做严格代码评审，按严重度输出问题 |
+| `summarize` | 把文件/目录总结成结构化概览 |
+| `fix` | 诊断并修复一个失败，用测试验证 |
+
+`/skill review pyproject.toml` 直接运行——模板里的 `$ARGUMENTS`
+替换成你的参数，作为一轮真实任务跑（该评审就评审、该调工具就调工具）：
+
+![/skill review 实测](docs_assets/img/repl_skill.png)
+
+自定义一个 skill 只需放一个 `.md`：
+
+```markdown
+---
+name: todo
+description: 把一段话整理成 todo 列表
+---
+把下面的内容整理成带优先级的 todo 列表：$ARGUMENTS
+```
 
 ---
 
 ## 3. 入口 B：单次任务 `--task`
 
 无人值守，结束时打印一行 `####SLING_RUN####` 遥测 JSON（评测脚本读这行）。
-**注意：`--task` 模式下 `run_bash` 不再询问，会直接执行。**
+**`--task` 模式走 bench 语义，工具直接执行、不询问。**
 
 ### 3.1 最小成功运行
 
@@ -115,8 +199,8 @@ uv run --locked sling --task "Reply with the single word PONG and nothing else. 
 遥测读法（本图）：
 - `outcome: completed` —— 成功结束；退出码 0
 - `calls: 0, turns: 1` —— 没调工具，一问一答
-- `prompt_total: 3334, completion_total: 3` —— 本轮累计的输入 / 输出 token
-- `[ctx]: 3334 / 300000 tokens` —— 当前上下文占 3334，压缩阈值 30 万
+- `prompt_total / completion_total` —— 本轮累计输入/输出 token
+- `[ctx]: ... / 64000 tokens` —— 当前上下文与压缩阈值
 
 ### 3.2 真实调用多个工具
 
@@ -126,33 +210,51 @@ uv run --locked sling --task "Do these steps: 1) read README.md and tell me its 
 
 ![多工具任务](docs_assets/img/task_tools.png)
 
-工具调用逐个打印在输出里，模型的最终回答也确实压成了一行；
-末尾 `calls_by_tool` 是 `read_file` 2、`grep_file` 1、`run_bash` 1、`write_file` 1，
-`calls: 5`、`ok: 5`，五个调用全部成功。
+末尾 `calls_by_tool` 逐工具计数，`calls`/`ok` 是总调用与成功数。
 
 ---
 
 ## 4. 入口 C：TUI 全屏界面
 
 ```powershell
-sling-tui            # 正常启动（读 .env 的 key）
+sling-tui            # 正常启动（读 login 凭证或 .env 的 key）
 sling-tui --demo     # 离线演示，不需要 key、不产生费用
-sling-tui --help
 ```
 
-![TUI 帮助](docs_assets/img/tui_help.png)
+v0.6 的 TUI 整个换新：流式回答渲染成 Markdown、工具调用卡片化、
+状态栏带上下文进度条、权限卡片内嵌消息流、输入框带斜杠补全。
 
-下面两张就是 TUI 的真实界面（中文提问）。主界面上，你的输入、模型的回答、
-工具调用卡片分区显示；底部状态栏实时显示阶段（`COMPLETED`）、token 数和工具次数：
+### 4.1 主界面：Markdown 流 + 工具卡片 + ctx 进度条
 
-![TUI 中文提问：两轮对话](docs_assets/img/feed.png)
+![TUI 主界面](docs_assets/img/feed.png)
 
-当 Agent 要执行 `run_bash` 时，界面中央弹出审批对话框，列出工具名和完整参数，
-选 `Allow once` 放行或 `Deny · Esc` 拒绝；背后能看到左侧会话列表和消息流：
+读法：
+- **流式回答**：打字期间是纯文本，回合结束瞬间渲染成 Markdown（代码块、粗体生效）
+- **工具卡片**：`done · read_file sandbox\inline_probe.py 0ms` ——
+  状态彩色（done 绿 / running 黄 / 失败红）、参数预览截 48 字符、耗时毫秒数；
+  `Ctrl+E` 展开看完整参数和结果
+- **状态栏**：`ctx 12% ▓░░…` 是上下文进度条——70% 转黄、85% 转红，
+  阈值取自 `SLING_COMPACT_LIMIT`；旁边是输出 token、工具次数、会话标题
 
-![TUI 审批对话框](docs_assets/img/modal.png)
+### 4.2 斜杠补全浮窗（v0.6 新增）
 
-TUI 内的常用快捷键：
+在输入框敲 `/`，上方浮出圆角候选框：内置命令 + 全部 skill 实时筛选。
+↑↓ 移动、`Tab`/`Enter` 选中、`Esc` 关闭；选中后回填 `/review `，
+空格后接参数再回车即运行：
+
+![斜杠补全浮窗](docs_assets/img/slash.png)
+
+### 4.3 内联权限卡片（v0.6 新增）
+
+需要审批的工具不再弹模态框盖住消息流——一张 `PERMISSION REQUIRED`
+卡片直接嵌进消息流，↑↓/jk 移动、`Enter` 确认、`y/a/n/1/2/3` 快捷键：
+
+![内联权限卡片](docs_assets/img/inline.png)
+
+选 `Always allow` 后**整个 TUI 会话**内该工具免问（存储在 App 侧，
+跨回合有效）。
+
+TUI 快捷键：
 
 | 快捷键 | 作用 |
 | --- | --- |
@@ -160,33 +262,18 @@ TUI 内的常用快捷键：
 | `Ctrl+N` | 新建会话 |
 | `F2` | 显示/隐藏左侧会话列表 |
 | `Ctrl+E` | 展开/收起全部工具调用详情 |
+| `Ctrl+M` | 模型选择器（等价 `/model`） |
 | `Ctrl+C` | 中止当前任务（已完成的文件修改保留） |
 | `Ctrl+Q` | 保存并退出 |
 
-工具调用会以卡片形式出现，**run_bash 等危险工具会弹“PERMISSION REQUIRED”对话框**，
-选 `Allow once` 放行或 `Deny · Esc` 拒绝。`--demo` 模式下数据全是本地模拟，不联网。
-
-### 4.1 TUI 里切换模型（`/model` 或 `Ctrl+M`）
-
-在输入框输入 `/model`（或按 `Ctrl+M`），TUI 会从接口**实时拉取可用模型列表**：
-
-- ↑↓ 移动高亮，`Enter` 选中，`Esc` 取消
-- 选中后右上角 `LOCAL AGENT` 标牌立即显示当前模型名
-- **从下一条消息开始生效**——worker 子进程按消息启动，换模型不用重启 TUI
-
-> 列表拉取失败时（断网、key 无效），弹窗会提示手动设 `SLING_MODEL`。
-> 拉取用的是 `.env` 里配置的接口；在 AMD 接口下列出的是第 6.4 节那 16 个模型。
-
-选中的模型随下一条消息传给 worker 子进程，实测切到 `Qwen3.8-27B` 后遥测的
-prompt token 数与 GLM 明显不同，确认请求真的发给了新模型。
+> TUI 会话与 REPL 共存于 `~/.sling/sessions/`：REPL 里 `/resume` 能接着
+> TUI 的对话继续，反过来也一样。
 
 ---
 
 ## 5. 中文提问示范
 
-前面章节的任务指令都是英文，因为项目提示词和工具输出是英文，混在一起不好区分
-「你问的」和「它答的」。**用中文提问就没有这个问题**：中文是你的输入，
-工具名和框架日志保持英文，一眼分得清。
+项目提示词和工具输出是英文，中文提问能一眼分清「你问的」和「框架打印的」。
 
 ### 5.1 中文单次任务
 
@@ -196,45 +283,33 @@ uv run --locked sling --task "只回复两个字：连通。不要调用任何�
 
 ![中文单次任务](docs_assets/img/zh_task_ping.png)
 
-`连通` 两个字原样返回，遥测里 `"outcome": "completed"` 确认成功——
-中文指令和英文指令在框架里完全等价。
+`连通` 原样返回，遥测 `"outcome": "completed"` 确认成功。
 
 ### 5.2 中文 REPL：读文件并总结
 
-```powershell
-uv run --locked sling
-```
-
-在 `Please enter your command ->` 后输入中文任务：
-
 ![中文 REPL 读文件](docs_assets/img/zh_repl_hello.png)
 
-图中可以分清三种内容：黄色提示符后是你输入的中文；`read_file: {...}` 是工具调用
-（框架发英文参数）；最后一段中文是模型的回答。
+黄色提示符后是你输入的中文；`read_file: {...}` 是工具调用（英文参数）；
+最后一段中文是模型的回答。
 
-### 5.3 中文任务 + 工具审批
+### 5.3 中文界面 + 确认语 + always
 
-让 Agent 跑命令，提示符出现后输入 `yes` 放行：
+`--ui zh`（或 `SLING_UI=zh`）把整个界面换成中文——banner、提示符、
+权限确认语全部中文。`always`（此会话总是）同样跨回合生效：
 
-![中文 REPL 放行](docs_assets/img/zh_repl_allow.png)
+![中文界面 + always 免后续确认](docs_assets/img/zh_repl_allow.png)
 
-输入 `no` 拒绝，Agent 收到 `Failed denied` 后用中文道歉并给出替代方案：
-
-![中文 REPL 拒绝](docs_assets/img/zh_repl_deny.png)
+第二次运行同一命令没有再出现"允许吗？"——`always` 生效了。
 
 ### 5.4 中文任务触发安全边界
 
-往工作区根目录写文件会被拒，Agent 原样引用英文拒绝消息后改写到 `sandbox/`：
+根目录写文件被拒，Agent 原样引用拒绝消息后改写到 `sandbox/`：
 
 ![中文任务写限制](docs_assets/img/zh_guard_write.png)
 
 读 `.env` 同样被拒：
 
 ![中文任务读 .env 被拒](docs_assets/img/zh_guard_secret.png)
-
-> 中文提问时，模型的回答和它引用的拒绝消息都是中文或英文原句，
-> 但框架自身的工具行（`read_file:`、`[ctx]:`、`[outcome]:`）永远是英文格式——
-> 这正是区分「AI 在说话」还是「框架在打印」的可靠标志。
 
 ---
 
@@ -249,8 +324,6 @@ uv run --locked python -c "from sling.config import CONFIG; print(CONFIG.provide
 
 ![AMD 配置检查](docs_assets/img/amd_wiring.png)
 
-python 打印的三行（`provider` / `base_url` / `model`）与第 1 节 A 方案一致，配置就生效了。
-
 ### 6.2 真实请求
 
 ```powershell
@@ -259,86 +332,49 @@ uv run --locked sling --task "Reply with the single word PONG and nothing else. 
 
 ![AMD 真实请求](docs_assets/img/amd_live.png)
 
-`PONG` 加 `outcome: completed` 说明接口和 key 都通了。
-注意 `[ctx]: 3125 / 64000 tokens` 里的阈值是 64000：AMD 走 openai 档，压缩阈值比 DeepSeek 档小，见第 8 章。
+`PONG` + `outcome: completed` 说明接口和 key 都通了。
+注意 `[ctx]` 阈值 64000：AMD 走 openai 档，压缩阈值比 DeepSeek 档小。
 
 ### 6.3 多轮工具调用
-
-```powershell
-uv run --locked sling --task "Read README.md and tell me its first heading line. Then run the shell command `dir /b src\sling` and count the entries. Reply in two lines."
-```
 
 ![AMD 多轮工具](docs_assets/img/amd_tools.png)
 
 > **本项目为此修过一个真实 bug**：AMD 的流式接口每个 chunk 都带 `role`，
-> OpenAI SDK 会累加成 `assistantassistantassistant...`，第二轮请求发回去就被
-> AMD 服务端以 `unknown variant` 拒绝。修复方式是在 `agent.py`（响应归一化）和
+> OpenAI SDK 会累加成 `assistantassistantassistant...`，第二轮请求就被
+> 服务端以 `unknown variant` 拒绝。修复在 `agent.py`（响应归一化）和
 > `config.py`（发送前兜底校验）把非法 role 修正为 `assistant`。
-> 上图是修复后的实测：3 轮、3 次工具调用（`read_file`、`glob_file`、`run_bash`）、全部成功。
 
 ### 6.4 可选模型与临时切换
 
-从 `/models` 接口实际拉取的模型（16 个）：
-
-| 分类 | 模型 ID |
-| --- | --- |
-| DeepSeek | `DeepSeek-V4.1-Flash`、`DeepSeek-V4-Flash` |
-| GLM | `GLM-5.3-Flash`（当前默认） |
-| Qwen | `Qwen3.8-27B`、`Qwen3.8-Flash-Next`、`Qwen4-35B-A3B`、`Qwen3-Embedding-8B` |
-| MiniCPM | `MiniCPM5-2B`、`MiniCPM-V-4.7-1B`、`MiniCPM-V-4.7-35B-A3B` |
-| 其他 | `Clef`、`d3`、`d3-flash`、`Gemma-4-31B-IT`、`Hy4-flash`、`MiMo-V2.6-Flash` |
-
-**临时换模型**（只对本次命令生效，不用改 `.env`）：
+AMD `/models` 接口当前返回 16 个模型（DeepSeek-V4-Flash、GLM-5.3-Flash、
+Qwen 系列、MiniCPM 系列等）。**临时换模型**用 `--model`，只对本次生效：
 
 ```powershell
-# PowerShell：换模型后直接跑（也可以用 --model 参数，见下）
-$env:SLING_MODEL='deepseek-flash'
-uv run --locked sling --task "Reply with the single word PONG and nothing else. Do not call any tools."
+uv run --locked sling --model DeepSeek-V4-Flash --task "Reply with the single word PONG and nothing else. Do not call any tools."
 ```
 
-![临时换模型](docs_assets/img/model_switch.png)
+![--model 临时换模型](docs_assets/img/model_switch.png)
 
-遥测里 `"model": "deepseek-flash"` 说明覆盖生效。写全名同样有效，下面是显式指定
-`deepseek-v4-flash` 的对照：
-
-![显式指定 deepseek-v4-flash](docs_assets/img/model_deepseek.png)
-
-**永久换模型**则改 `.env` 里的 `SLING_MODEL`。
-
-### 6.5 命令行参数速查（本项目新增）
-
-```powershell
-uv run --locked sling --model GLM-5.3-Flash --task "..."   # 临时换模型
-uv run --locked sling --provider deepseek --task "..."     # 临时换接口档
-uv run --locked sling --ui zh                              # 中文界面提示
-```
-
-- `--model`：优先级高于 `.env` 和 `$env:SLING_MODEL`，只对本次运行生效
-- `--ui zh`：把 REPL 提示符、工具确认语、退出语换成中文
-  （`请输入你的任务 ->`、`Agent 想调用工具: ... 允许吗？(yes/no) ->`、`再见！`）；
-  也可以设 `SLING_UI=zh`。框架自身的日志行（`[ctx]`、`[outcome]`）保持英文
-- 另外两处体验修正：流式回复和 `[ctx]` 统计行之间现在会换行，不再黏在一起；
-  Windows 下系统提示词自动注入 cmd.exe 命令对照（用 `dir` 不用 `ls` 等），
-  Agent 首轮试错会少一次
+遥测里 `"model": "DeepSeek-V4-Flash"` 确认请求真的发给了新模型。
+（AMD 端点会校验模型名——写一个不存在的名字会 404。）
+**永久换模型**则改 `.env` 的 `SLING_MODEL`，或 `sling login --model ...`。
 
 ---
 
-## 7. 安全边界（5 个防线实测）
+## 7. 安全边界（实测）
 
 ### 7.1 敏感文件读不到
-
-让 Agent 读 `.env`，直接被拒绝并原样回显错误：
 
 ![读 .env 被拒](docs_assets/img/guard_secret.png)
 
 ### 7.2 只能写 `sandbox/`
 
-往工作区根目录写文件会被挡下，提示落到 `sandbox/` 才成功：
+根目录写文件被挡下，落到 `sandbox/` 才成功：
 
 ![写限制](docs_assets/img/guard_write.png)
 
 > 文件状态类拒绝（`need_read` / `stale` / `exists`）会把**当前文件内容**一起返回，
-> Agent 不必再猜文件里是什么；权限类拒绝（上面这种 `PermissionError`）只给原因，不带内容。
+> Agent 不必再猜文件里是什么；权限类拒绝只给原因，不带内容。
 
 ### 7.3 改文件前必须先读过
 
@@ -348,21 +384,20 @@ uv run --locked sling --ui zh                              # 中文界面提示
 
 ### 7.4 子 shell 里看不到密钥
 
-`run_bash` 的子进程环境被过滤（`*KEY*`/`*TOKEN*`/`*SECRET*`/`*PASSWORD*`/`*AUTH*`
-全部剔除），三个 key 变量打印出来都是 `None`，`PATH` 则正常：
+`run_bash` 子进程环境过滤 `*KEY*`/`*TOKEN*`/`*SECRET*`/`*PASSWORD*`/`*AUTH*`，
+三个 key 变量打印出来都是 `None`，`PATH` 正常：
 
 ![密钥过滤](docs_assets/img/guard_bash_env.png)
 
 ### 7.5 Windows 限制：run_sandbox 不可用
 
-`run_sandbox` 依赖 `os.getuid()`，Windows 没有该函数，调用返回失败但**不会让进程崩溃**：
+`run_sandbox` 依赖 `os.getuid()`，Windows 调用返回失败但进程不崩。
+需要真容器隔离请用 WSL2。另外 `run_bash` 在本机走 `cmd.exe`，
+用 `dir` 不用 `ls`（Windows 下系统提示词已自动注入这条对照）：
 
 ![run_sandbox 限制](docs_assets/img/guard_sandbox.png)
 
-需要真容器隔离请用 WSL2。另外注意：`run_bash` 在本机走的是 `cmd.exe`，
-`ls` 不可用，要写 `dir`。
-
-### 7.6 评测档会放开以上限制
+### 7.6 评测档：权限层整个旁路
 
 ```powershell
 $env:SLING_PROFILE='bench'
@@ -371,32 +406,34 @@ uv run --locked sling --task "..."
 
 ![bench 档](docs_assets/img/bench_profile.png)
 
-首行 `profile = bench, guard = False/False, turns = 300` 说明读写限制被全部解除
-（`False/False`）、轮数上限提到 300、系统提示词换成“不许提问、自己决定”的评测版。
-**平时别开，只在跑 benchmark 时用。**
+`profile = bench, guard = False/False, turns = 300`：读写限制解除、
+四层权限评估旁路（unattended 模式）、轮数上限 300、提示词换成
+"不许提问、自己决定"的评测版。**平时别开，只跑 benchmark 用。**
 
 ---
 
 ## 8. 上下文压缩
 
-把阈值调小到 3600 token，再丢长任务，就会看到自动压缩：
+把阈值调小，丢一个长读文件任务进去：
 
 ```powershell
 $env:SLING_COMPACT_LIMIT='3600'
-uv run --locked sling --task "Read these files ONE AT A TIME with read_file, exactly one file per reply, in this order: README.md, pyproject.toml, uv.lock (offset 1 limit 80), tui.py (offset 1 limit 80), QUICKSTART.md, TUTORIAL.md, .editorconfig, .gitignore, README.md (offset 2 limit 40), QUICKSTART.md (offset 2 limit 40), pyproject.toml (offset 1 limit 40), tui.py (offset 100 limit 60). After the last file, reply with the single word DONE."
+uv run --locked sling --task "Read these files ONE AT A TIME with read_file, ... (见附录 capture.py)"
 ```
 
 ![上下文压缩](docs_assets/img/compaction.png)
 
 读法：
-- `[ctx]: 6256 / 3600 tokens` —— 数值已超过阈值 3600
-- `[compact content]: compacting the content....` —— 每轮开头发现超限，先压缩
-- `[compact content]: compact done -- 2.2s` —— 换到子模型（`SLING_SUB_MODEL`，默认与主模型同名）把旧历史压成摘要，
-  被删掉的原文留档到 `sling_history.jsonl`
-- 本例压缩了 3 次（2.2s / 3.4s / 7.3s），12 次读文件全部成功（`calls: 12`、`ok: 12`），任务正常收尾
+- `[ctx]: 5747 / 3600 tokens` —— 已超阈值
+- `[compact content]: compacting the content....` → `compact done -- 46.1s`
+  —— 每轮开头超限就压缩：把旧历史交给子模型压成**六段结构化摘要**
+  （原始目标 / 已完成步骤 / 关键约束 / 当前文件状态 / 剩余 TODO / 关键数据），
+  被删原文留档到 `sling_history.jsonl`
+- 本例压缩 2 次，13 次读文件全部成功，任务正常收尾 `DONE`
 
-DeepSeek 档默认阈值 30 万 token，正常使用几乎碰不到；**AMD / OpenAI 档是 6.4 万**，
-第 6 章截图里就是 64000。想更早压缩就调小 `SLING_COMPACT_LIMIT`。
+DeepSeek 档默认阈值 30 万 token；**AMD / OpenAI 档是 6.4 万**。
+想更早压缩就调小 `SLING_COMPACT_LIMIT`。TUI 状态栏的 ctx 条到 70%/85%
+会变色预警。
 
 ---
 
@@ -404,21 +441,19 @@ DeepSeek 档默认阈值 30 万 token，正常使用几乎碰不到；**AMD / Op
 
 ### 9.1 没有 API Key
 
-命令行入口 `sling` 会连 `--help` 一起在 import 阶段失败，这是设计如此，
-不是安装坏了（TUI 的 `--demo` 不读配置，不受影响）：
-
 ![无 key 报错](docs_assets/img/err_nokey.png)
 
-### 9.2 Key 无效（401）
+> v0.6 起 `sling login` 可以在零配置状态下运行（凭证模块不 import config），
+> 先 login 再进 REPL 就不会见到这个错。
 
-`--task` 模式打印 `[run failed]` 和遥测行，退出码 1：
+### 9.2 Key 无效（401）
 
 ![401 报错](docs_assets/img/err_401.png)
 
 ### 9.3 网络不通（自动重试）
 
-连接类错误自动指数退避：最多发 5 次请求，日志打出 4 行 `[retry]`
-（间隔 2s → 4s → 8s → 16s，编号 1/5 到 4/5），第 5 次仍失败才报错：
+连接类错误自动指数退避：最多 5 次请求，日志打出 4 行 `[retry]`
+（2s → 4s → 8s → 16s），第 5 次仍失败才报错：
 
 ![自动重试](docs_assets/img/err_retry.png)
 
@@ -431,11 +466,13 @@ DeepSeek 档默认阈值 30 万 token，正常使用几乎碰不到；**AMD / Op
 
 | 症状 | 原因 | 处理 |
 | --- | --- | --- |
-| `RuntimeError: [api error]: set ...` | 没读到 key | 检查 `.env` 或 `$env:SLING_API_KEY` |
+| `RuntimeError: [api error]: set ...` | 没读到 key | `sling login`，或检查 `.env` / `$env:SLING_API_KEY` |
 | `401 / Invalid bearer token` | key 无效或与接口不匹配 | 换 key；AMD/DeepSeek 的 key 不能混用 |
+| `404 model not found` | 模型名端点不认 | 用 `/models` 列表里的名字；`--model` 会先验证 |
 | 连续 `[retry] ... n/5` | 网络或接口地址错 | 检查 `SLING_BASE_URL` |
 | `PermissionError: ... .env` | 安全边界生效（正常） | 让 Agent 别读敏感文件 |
 | `PermissionError: ... restricted in sandbox` | 写到了 `sandbox/` 外 | 指令里明确写 `sandbox/xxx.py` |
+| `-> Failed denied`（没问你） | Tier 1 deny 名单命中（正常） | 换非破坏性命令 |
 | `need_read` / `stale` 拒绝 | 没读过文件或文件被改过 | 先 `read_file` 再 `edit_file` |
 | `module 'os' has no attribute 'getuid'` | `run_sandbox` 在 Windows 不可用 | 改用 `run_bash` 或 WSL2 |
 | 命令总是 90 秒超时 | 交互式/前台长命令 | 加 `-y` 等非交互参数，或后台运行 |
@@ -448,17 +485,25 @@ DeepSeek 档默认阈值 30 万 token，正常使用几乎碰不到；**AMD / Op
 ```powershell
 cd D:\workplace\sling
 
-# 1) 重跑全部 29 个场景，真实输出存进 docs_assets/raw/*.json
-#    （默认走 DeepSeek；加 raw_env 的场景直接用项目的 .env / AMD 配置）
+# 1) 重跑全部场景，真实输出存进 docs_assets/raw/*.json
+#    （走项目 .env 的 AMD 配置；场景清单在 capture.py 的 SCENES）
 .venv\Scripts\python.exe docs_assets\capture.py
 
 # 2) 渲染成 Windows Terminal 风格截图，输出到 docs_assets/img/*.png
 #    （渲染用自带 Pillow 的系统 Python）
 "D:\DSH\home\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" docs_assets\render.py
+
+# 3) TUI 截图：headless 驱动真实 TUI 导出 SVG，再转 PNG
+uv run --script docs_assets\tui_shot.py --shot feed
+uv run --script docs_assets\tui_shot.py --shot slash
+uv run --script docs_assets\tui_shot.py --shot inline
+& "D:\DSH\home\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" docs_assets\svg_to_png.py feed slash inline
 ```
 
-- `capture.py` 用 `wait_for` 等待提示符出现再输入，所以 REPL 的 `yes`/`no` 不会错位；
-  键入的文字按时间线回放合并进输出。
+- `capture.py` 用 `wait_for` 等待提示符出现再输入，所以 REPL 的 `yes`/`always`/`no`
+  不会错位；键入的文字按时间线回放合并进输出
 - `render.py` 按语义着色：错误红、提示黄、工具调用青、遥测绿；
-  超过 54 行的输出截头留尾并标注省略行数。
-- 所有出现的 API Key 在渲染前统一替换为 `***REDACTED***`。
+  超过 54 行的输出截头留尾并标注省略行数
+- `tui_shot.py` 用 textual 的 `run_test` 驱动真实 TUI（真 API），在权限卡片
+  出现/补全浮窗打开的精确时机截图
+- 所有出现的 API Key 在渲染前统一替换为 `***REDACTED***`

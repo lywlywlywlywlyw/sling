@@ -8,12 +8,12 @@
 """Drive the sling TUI headlessly and export real screenshots (SVG).
 
 Usage:
-  uv run --script docs_assets/tui_shot.py --probe
   uv run --script docs_assets/tui_shot.py --shot feed
-  uv run --script docs_assets/tui_shot.py --shot modal
+  uv run --script docs_assets/tui_shot.py --shot slash
+  uv run --script docs_assets/tui_shot.py --shot inline
 
 Real mode (demo=False): the worker calls the model configured in .env (AMD).
-SVG output goes to docs_assets/svg/<shot>.svg; convert with chrome_shot.py.
+SVG output goes to docs_assets/svg/<shot>.svg; convert with svg_to_png.py.
 """
 from __future__ import annotations
 
@@ -28,11 +28,23 @@ ROOT = Path(__file__).resolve().parent.parent
 SVG_DIR = Path(__file__).resolve().parent / "svg"
 
 
+async def wait_done(app, seconds: int = 180) -> None:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        await asyncio.sleep(0.2)
+        if not app.busy and app.phase in {"COMPLETED", "ERROR"}:
+            return
+
+
 async def drive(shot: str) -> None:
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "src"))
     os.environ["PYTHONUTF8"] = "1"
     os.environ["PYTHONIOENCODING"] = "utf-8"
-    import tui as tuimod
+    # the worker is spawned with `sys.executable -m sling.tui`: when this
+    # script runs under `uv run --script`, sys.executable is an ephemeral env
+    # without sling installed — pin it to the project venv instead
+    os.environ["SLING_TUI_PYTHON"] = str(ROOT / ".venv" / "Scripts" / "python.exe")
+    from sling.tui import SlingApp, SlashCompleteWidget
     from textual.widgets import Input
 
     sessions = ROOT / ".local" / "tui-sessions-zh"
@@ -41,7 +53,7 @@ async def drive(shot: str) -> None:
     if sessions.exists():
         for old in sessions.glob("*.json"):
             old.unlink()
-    app = tuimod.SlingApp(demo=False, sessions_dir=sessions)
+    app = SlingApp(demo=False, sessions_dir=sessions)
     rows: list[str] = []
 
     async with app.run_test(size=(150, 36)) as pilot:
@@ -53,45 +65,55 @@ async def drive(shot: str) -> None:
                 "用一句话说明这个项目是做什么的。"
             )
             await pilot.press("enter")
-            deadline = time.monotonic() + 180
-            while time.monotonic() < deadline:
-                await pilot.pause(0.2)
-                if not app.busy and app.phase in {"COMPLETED", "ERROR"}:
-                    break
+            await wait_done(app)
             rows.append(f"feed turn1: phase={app.phase}")
 
-            # turn 2: Chinese task needing run_bash -> approval dialog
+            # turn 2: needs run_bash with a non-allow shape -> inline card
             app.query_one("#prompt", Input).value = (
-                "运行命令 dir /b src\\sling，告诉我列出了几行，用中文回答。"
+                "运行命令 python sandbox\\inline_probe.py，告诉我输出。"
             )
             await pilot.press("enter")
+            # wait for the inline permission card to appear in the feed
             deadline = time.monotonic() + 120
+            from sling.tui import InlinePermission
             while time.monotonic() < deadline:
-                await pilot.pause(0.2)
-                if type(app.screen).__name__ == "ToolConfirmation":
+                await asyncio.sleep(0.2)
+                if list(app.query(InlinePermission)):
                     break
-            if type(app.screen).__name__ == "ToolConfirmation":
-                app.screen.dismiss(True)
-                rows.append("feed turn2: approved")
-            deadline = time.monotonic() + 120
-            while time.monotonic() < deadline:
-                await pilot.pause(0.2)
-                if not app.busy and app.phase in {"COMPLETED", "ERROR"}:
-                    break
+            card = next(iter(app.query(InlinePermission)), None)
+            if card is not None:
+                card.decide("allow")
+                rows.append("feed turn2: inline card -> allow")
+            else:
+                rows.append("feed turn2: no inline card appeared")
+            await wait_done(app)
             rows.append(f"feed turn2: phase={app.phase}")
 
-        elif shot == "modal":
+        elif shot == "slash":
+            # type a slash prefix to open the completion popup over the composer
+            prompt = app.query_one("#prompt", Input)
+            prompt.value = "/re"
+            await pilot.pause(0.5)
+            popup = next(iter(app.query(SlashCompleteWidget)), None)
+            rows.append(f"slash popup: {'open' if popup else 'MISSING'}")
+
+        elif shot == "inline":
+            # task that trips the permission gate; capture the card on screen.
+            # `python -c *` is on the Tier-3 allow list (runs silently), so the
+            # prompt uses a script path — not an allow shape -> must ask.
             app.query_one("#prompt", Input).value = (
-                "运行命令 dir /b src\\sling，告诉我列出了几行。"
+                "运行命令 python sandbox\\inline_probe.py，把输出原样告诉我。"
             )
             await pilot.press("enter")
-            # wait until the PERMISSION REQUIRED modal is on screen
             deadline = time.monotonic() + 120
+            from sling.tui import InlinePermission
             while time.monotonic() < deadline:
-                await pilot.pause(0.2)
-                if type(app.screen).__name__ == "ToolConfirmation":
+                await asyncio.sleep(0.2)
+                if list(app.query(InlinePermission)):
                     break
-            rows.append(f"modal: screen={type(app.screen).__name__}")
+            card = next(iter(app.query(InlinePermission)), None)
+            rows.append(f"inline: {'card shown' if card else 'MISSING'}")
+            # leave the card on screen for the shot; clean up after export
 
         svg = app.export_screenshot()
         SVG_DIR.mkdir(parents=True, exist_ok=True)
@@ -101,6 +123,13 @@ async def drive(shot: str) -> None:
         for line in rows:
             print(line)
 
+        if shot == "inline":
+            # deny so the turn ends without executing
+            card = next(iter(app.query(InlinePermission)), None)
+            if card is not None:
+                card.decide("deny")
+                await asyncio.sleep(0.5)
+
         # leave cleanly
         try:
             await app.action_stop()
@@ -108,26 +137,14 @@ async def drive(shot: str) -> None:
             pass
 
 
-def probe() -> None:
-    from textual.app import App
-    from textual.pilot import Pilot
-    print("textual methods:",
-          [m for m in dir(App) if "screen" in m.lower() and "shot" in m.lower()])
-    print("pilot methods:", [m for m in dir(Pilot) if not m.startswith("_")])
-    print("run_test:", App.run_test.__doc__.splitlines()[0] if App.run_test.__doc__ else "?")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--probe", action="store_true")
-    parser.add_argument("--shot", choices=["feed", "modal"])
+    parser.add_argument("--shot", choices=["feed", "slash", "inline"])
     args = parser.parse_args()
-    if args.probe:
-        probe()
-    elif args.shot:
+    if args.shot:
         asyncio.run(drive(args.shot))
     else:
-        parser.error("need --probe or --shot")
+        parser.error("need --shot")
 
 
 if __name__ == "__main__":
