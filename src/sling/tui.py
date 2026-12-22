@@ -1026,7 +1026,8 @@ class SlingApp(App):
         self.query_one("#stop", Button).disabled = False
         self.query_one("#sessions", OptionList).disabled = True
         if not self.session["messages"]:
-            self.session["title"] = text[:64]
+            self.session["title"] = (getattr(self, "_pending_title", None) or text)[:64]
+            self._pending_title = None
         if not self.session["events"]:
             await self.query_one("#feed", VerticalScroll).remove_children()
         await self.append_entry("user", text=text)
@@ -1067,13 +1068,17 @@ class SlingApp(App):
                     f"Unknown command or skill: /{name}. Try /help."))
                 return
             prompt.value = ""
-            await self.submit_prompt_text(render_skill(skill, arguments))
+            await self.submit_prompt_text(render_skill(skill, arguments),
+                                          title=f"/{name} {arguments}".strip())
         else:
             prompt.value = ""
 
-    async def submit_prompt_text(self, prompt_text: str) -> None:
+    async def submit_prompt_text(self, prompt_text: str, title: str | None = None) -> None:
         """Submit a synthetic prompt through the normal turn path (used by
-        /skill runs so the rendered skill template goes to the worker)."""
+        /skill runs so the rendered skill template goes to the worker).
+        `title` overrides the auto-title, which would otherwise leak the
+        skill template's first 64 chars into the session list."""
+        self._pending_title = title
         prompt = self.query_one("#prompt", PromptInput)
         prompt.value = prompt_text
         await self.submit_prompt()

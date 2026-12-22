@@ -151,3 +151,27 @@ def test_unknown_command_shows_notice_and_stays_idle():
         notices = [e["text"] for e in app.session["events"] if e["kind"] == "notice"]
         assert any("Unknown command or skill" in n for n in notices)
     _run(body)
+
+
+def test_skill_run_titles_session_with_invocation_not_template():
+    """Regression: running /review used to leak the skill template's first 64
+    chars into the session title; it must record '/review <args>' instead."""
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        prompt.value = "/review README.md"
+        # block the real worker: the turn starts, titles, we assert, then stop
+        async def fake_agent(self, _prompt_text):
+            app.runner = asyncio.get_running_loop().create_task(asyncio.sleep(30))
+        import sling.tui as tui_mod
+        monkey_run = tui_mod.SlingApp.run_agent
+        tui_mod.SlingApp.run_agent = fake_agent
+        try:
+            await pilot.press("enter")
+            await pilot.pause(0.3)
+            assert app.busy
+            assert app.session["title"] == "/review README.md"
+        finally:
+            tui_mod.SlingApp.run_agent = monkey_run
+            if app.runner:
+                app.runner.cancel()
+    _run(body)
