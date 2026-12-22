@@ -8,7 +8,7 @@
   "text": "credentials file: C:\\Users\\lyw\\.sling\\credentials.json (absent)\r\nactive key source: D:\\workplace\\sling\\.env (SLING_API_KEY)\r\n",
   "events": [
     {
-      "t": 1797918428.8979142,
+      "t": 1797925088.7333825,
       "kind": "out",
       "text": "credentials file: C:\\Users\\lyw\\.sling\\credentials.json (absent)\r\nactive key source: D:\\workplace\\sling\\.env (SLING_API_KEY)\r\n"
     }

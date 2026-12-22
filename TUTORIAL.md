@@ -273,7 +273,8 @@ TUI 快捷键：
 
 ## 5. 中文提问示范
 
-项目提示词和工具输出是英文，中文提问能一眼分清「你问的」和「框架打印的」。
+全部截图的用户输入都是中文提问——框架提示符、工具行、遥测行保持英文，
+一眼分清「你问的（中文）」和「框架打印的（英文）」。
 
 ### 5.1 中文单次任务
 
@@ -281,35 +282,33 @@ TUI 快捷键：
 uv run --locked sling --task "只回复两个字：连通。不要调用任何工具。"
 ```
 
-![中文单次任务](docs_assets/img/zh_task_ping.png)
+![中文单次任务](docs_assets/img/task_ping.png)
 
 `连通` 原样返回，遥测 `"outcome": "completed"` 确认成功。
 
 ### 5.2 中文 REPL：读文件并总结
 
-![中文 REPL 读文件](docs_assets/img/zh_repl_hello.png)
+![中文 REPL 读文件](docs_assets/img/repl_hello.png)
 
 黄色提示符后是你输入的中文；`read_file: {...}` 是工具调用（英文参数）；
 最后一段中文是模型的回答。
 
-### 5.3 中文界面 + 确认语 + always
+### 5.3 中文任务 + 权限确认 + always
 
-`--ui zh`（或 `SLING_UI=zh`）把整个界面换成中文——banner、提示符、
-权限确认语全部中文。`always`（此会话总是）同样跨回合生效：
+英文提示符 `ALLOW or Not(yes / always / no)` 后回答 `always`，
+本会话内同工具不再问；第二次运行同一命令没有再出现确认提示：
 
-![中文界面 + always 免后续确认](docs_assets/img/zh_repl_allow.png)
-
-第二次运行同一命令没有再出现"允许吗？"——`always` 生效了。
+![中文任务 + always 免后续确认](docs_assets/img/repl_allow_yes.png)
 
 ### 5.4 中文任务触发安全边界
 
 根目录写文件被拒，Agent 原样引用拒绝消息后改写到 `sandbox/`：
 
-![中文任务写限制](docs_assets/img/zh_guard_write.png)
+![中文任务写限制](docs_assets/img/guard_write.png)
 
 读 `.env` 同样被拒：
 
-![中文任务读 .env 被拒](docs_assets/img/zh_guard_secret.png)
+![中文任务读 .env 被拒](docs_assets/img/guard_secret.png)
 
 ---
 

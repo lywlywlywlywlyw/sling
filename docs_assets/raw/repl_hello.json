@@ -1,279 +1,179 @@
 {
   "id": "repl_hello",
-  "title": "入口 A：交互 REPL — banner、提问、退出",
+  "title": "入口 A：交互 REPL — 中文提问、读文件总结",
   "cmd": "cd D:\\workplace\\sling; D:\\uv\\bin\\uv.exe run --locked sling",
   "exit": 0,
   "timed_out": false,
-  "duration": 26.94,
-  "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> I'll read the README and summarize it.\r\n[ctx]: 3200 / 64000 tokens, out 23\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nSling is a compact, fully readable coding agent written in roughly 1,700 lines of Python, featuring a single agent loop, nine tools, Pydantic-validated tool definitions, streaming and retrying transport, session memory, and both a REPL and TUI interface that work with any OpenAI-compatible endpoint. The README covers installation via `uv`, quick-start setup through `sling login` or environment variables, workspace-restricted safety boundaries (sandbox-only writes, credential scrubbing, approval-required shell calls), instructions for writing custom tools, and notes on the AGENTS.md project-instruction mechanism — while also stating that no license file has been published yet.\r\n[ctx]: 5056 / 64000 tokens, out 168\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5056, [prompt_total]: 8256, [completion_tokens]: 191, [wall]: 19.93s, [err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
+  "duration": 17.33,
+  "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> 我先读取 README.md 的内容。\r\n[ctx]: 3203 / 64000 tokens, out 63\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\n这个项目是 **Sling**——一个用约 1,700 行 Python 写成的小而完整的编码代理（coding agent），采用单循环 + 九个工具 + 每个子系统一个文件的设计，没有任何框架层，让人可以通读全部代码。它提供 REPL 和 TUI 两种入口，支持任意 OpenAI 兼容端点，内置 Pydantic 类型化工具、流式传输与重试、会话记忆，并带有工作区读写限制、Docker 沙箱执行等安全边界。\r\n[ctx]: 5057 / 64000 tokens, out 147\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5057, [prompt_total]: 8260, [completion_tokens]: 210, [wall]: 10.39s, [err]: \r\n\r\nPlease enter your command -> [save successfully!]\r\n\r\nBye!\r\n",
   "events": [
     {
-      "t": 1797918430.7260988,
+      "t": 1797925090.646776,
       "kind": "out",
       "text": "███████╗██╗     ██╗███╗   ██╗ ██████╗ \r\n██╔════╝██║     ██║████╗  ██║██╔════╝ \r\n███████╗██║     ██║██╔██╗ ██║██║  ███╗\r\n╚════██║██║     ██║██║╚██╗██║██║   ██║\r\n███████║███████╗██║██║ ╚████║╚██████╔╝\r\n╚══════╝╚══════╝╚═╝╚═╝  ╚═══╝ ╚═════╝ \r\n\r\n  model GLM-5.3-Flash  ·  workspace D:\\workplace\\sling  ·  guard on  ·  max turns 50\r\n  Type a task and press Enter  ·  /model switches model\r\n        ·  /resume picks a session  ·  /help shows all commands\r\n  ────────────────────────────────────────────────────────────────\r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797918430.8511958,
+      "t": 1797925090.6831524,
       "kind": "in",
-      "text": "Read README.md and summarize it in two sentences. Do not call any other tool.\n"
+      "text": "读一下 README.md，用两句话总结这个项目。除了 read_file 不要调用别的工具。\n"
     },
     {
-      "t": 1797918446.0600936,
+      "t": 1797925095.1171277,
       "kind": "out",
-      "text": "I'll read"
+      "text": "我先读取"
     },
     {
-      "t": 1797918446.1156728,
+      "t": 1797925095.1171277,
       "kind": "out",
-      "text": " the README and"
+      "text": " README.md 的内容。"
     },
     {
-      "t": 1797918446.1584978,
+      "t": 1797925098.4306023,
       "kind": "out",
-      "text": " summarize it."
+      "text": "\r\n[ctx]: 3203 / 64000 tokens, out 63\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\n这个"
     },
     {
-      "t": 1797918448.462706,
+      "t": 1797925098.4369767,
       "kind": "out",
-      "text": "\r\n[ctx]: 3200 / 64000 tokens, out 23\r\n\r\nread_file: {\"file_path\": \"README.md\"}\r\nSling is a"
+      "text": "项目是"
     },
     {
-      "t": 1797918448.505047,
+      "t": 1797925098.4375634,
       "kind": "out",
-      "text": " compact"
+      "text": " **Sling**——"
     },
     {
-      "t": 1797918448.5523965,
+      "t": 1797925098.4375634,
       "kind": "out",
-      "text": ", fully"
+      "text": "一个用约 1,"
     },
     {
-      "t": 1797918448.6155448,
+      "t": 1797925098.6473107,
       "kind": "out",
-      "text": " readable coding agent written"
+      "text": "700 行 Python 写"
     },
     {
-      "t": 1797918448.6591265,
+      "t": 1797925098.7791178,
       "kind": "out",
-      "text": " in roughly"
+      "text": "成"
     },
     {
-      "t": 1797918448.712768,
+      "t": 1797925098.7791178,
       "kind": "out",
-      "text": " 1,700 lines of"
+      "text": "的小而"
     },
     {
-      "t": 1797918448.7496028,
+      "t": 1797925098.87773,
       "kind": "out",
-      "text": " Python, featuring a single"
+      "text": "完整的编码代理（"
     },
     {
-      "t": 1797918448.7817404,
+      "t": 1797925099.0799403,
       "kind": "out",
-      "text": " agent loop, nine tools,"
+      "text": "coding agent），采用"
     },
     {
-      "t": 1797918449.171781,
+      "t": 1797925099.3690982,
       "kind": "out",
-      "text": " Pydantic-"
+      "text": "单"
     },
     {
-      "t": 1797918449.171781,
+      "t": 1797925099.642299,
       "kind": "out",
-      "text": "validated tool"
+      "text": "循环"
     },
     {
-      "t": 1797918449.171781,
+      "t": 1797925099.6577437,
       "kind": "out",
-      "text": " definitions, streaming and"
+      "text": " +"
     },
     {
-      "t": 1797918449.171781,
+      "t": 1797925099.6584609,
       "kind": "out",
-      "text": " retry"
+      "text": " 九个工具 +"
     },
     {
-      "t": 1797918449.1723094,
+      "t": 1797925099.6584609,
       "kind": "out",
-      "text": "ing transport, session memory,"
+      "text": " "
     },
     {
-      "t": 1797918449.1723094,
+      "t": 1797925099.669343,
       "kind": "out",
-      "text": " and"
+      "text": "每个子系统一个文件"
     },
     {
-      "t": 1797918449.1723094,
+      "t": 1797925099.7026298,
       "kind": "out",
-      "text": " both a REPL and T"
+      "text": "的设计，没有任何"
     },
     {
-      "t": 1797918449.1729848,
+      "t": 1797925100.978014,
       "kind": "out",
-      "text": "UI interface"
+      "text": "框架层，让人可以通"
     },
     {
-      "t": 1797918449.3040862,
+      "t": 1797925100.9892013,
       "kind": "out",
-      "text": " that"
+      "text": "读全部代码。它提供"
     },
     {
-      "t": 1797918449.4439816,
+      "t": 1797925100.9892013,
       "kind": "out",
-      "text": " work"
+      "text": " REPL 和 TUI "
     },
     {
-      "t": 1797918449.531075,
+      "t": 1797925101.0055547,
       "kind": "out",
-      "text": " with any OpenAI-compatible endpoint"
+      "text": "两种入口，支持任意 OpenAI 兼容端"
     },
     {
-      "t": 1797918449.5742888,
+      "t": 1797925101.0055547,
       "kind": "out",
-      "text": ". The README covers"
+      "text": "点，内置 Pydantic 类型化"
     },
     {
-      "t": 1797918449.6185403,
+      "t": 1797925101.0060782,
       "kind": "out",
-      "text": " installation via `uv`,"
+      "text": "工具、流式传输与"
     },
     {
-      "t": 1797918449.6562974,
+      "t": 1797925101.0638216,
       "kind": "out",
-      "text": " quick-start"
+      "text": "重试、会话记忆，"
     },
     {
-      "t": 1797918449.6943629,
+      "t": 1797925101.0638216,
       "kind": "out",
-      "text": " setup through `sling login"
+      "text": "并带有工作"
     },
     {
-      "t": 1797918450.0081866,
+      "t": 1797925101.0638216,
       "kind": "out",
-      "text": "` or"
+      "text": "区读写限制、D"
     },
     {
-      "t": 1797918450.0081866,
+      "t": 1797925101.064384,
       "kind": "out",
-      "text": " environment variables,"
+      "text": "ocker 沙箱执行等安全边界"
     },
     {
-      "t": 1797918450.009459,
+      "t": 1797925101.064384,
       "kind": "out",
-      "text": " workspace"
+      "text": "。"
     },
     {
-      "t": 1797918450.009459,
+      "t": 1797925101.0854251,
       "kind": "out",
-      "text": "-re"
+      "text": "\r\n[ctx]: 5057 / 64000 tokens, out 147\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5057, [prompt_total]: 8260, [completion_tokens]: 210, [wall]: 10.39s, [err]: \r\n\r\nPlease enter your command -> "
     },
     {
-      "t": 1797918450.009962,
-      "kind": "out",
-      "text": "stricted safety boundaries"
-    },
-    {
-      "t": 1797918450.009962,
-      "kind": "out",
-      "text": " (sandbox"
-    },
-    {
-      "t": 1797918450.0153515,
-      "kind": "out",
-      "text": "-only writes, credential"
-    },
-    {
-      "t": 1797918450.0718858,
-      "kind": "out",
-      "text": " scrub"
-    },
-    {
-      "t": 1797918450.1220887,
-      "kind": "out",
-      "text": "bing, approval"
-    },
-    {
-      "t": 1797918450.155787,
-      "kind": "out",
-      "text": "-required"
-    },
-    {
-      "t": 1797918450.2043996,
-      "kind": "out",
-      "text": " shell"
-    },
-    {
-      "t": 1797918450.260964,
-      "kind": "out",
-      "text": " calls), instructions"
-    },
-    {
-      "t": 1797918450.2981656,
-      "kind": "out",
-      "text": " for writing"
-    },
-    {
-      "t": 1797918450.3662653,
-      "kind": "out",
-      "text": " custom tools, and notes"
-    },
-    {
-      "t": 1797918450.3662653,
-      "kind": "out",
-      "text": " on"
-    },
-    {
-      "t": 1797918450.4273295,
-      "kind": "out",
-      "text": " the"
-    },
-    {
-      "t": 1797918450.4634852,
-      "kind": "out",
-      "text": " AGENTS.md project"
-    },
-    {
-      "t": 1797918450.5245242,
-      "kind": "out",
-      "text": "-instruction mechanism"
-    },
-    {
-      "t": 1797918450.5632803,
-      "kind": "out",
-      "text": " —"
-    },
-    {
-      "t": 1797918450.5793073,
-      "kind": "out",
-      "text": " while"
-    },
-    {
-      "t": 1797918450.6586814,
-      "kind": "out",
-      "text": " also stating"
-    },
-    {
-      "t": 1797918450.6586814,
-      "kind": "out",
-      "text": " that no license file has been"
-    },
-    {
-      "t": 1797918450.7141626,
-      "kind": "out",
-      "text": " published yet."
-    },
-    {
-      "t": 1797918450.7930746,
-      "kind": "out",
-      "text": "\r\n[ctx]: 5056 / 64000 tokens, out 168\r\n[outcome]: completed, [calls]: 1, [turns]: 2, [ok]: 1 [calls_tool]: {'read_file': 1}, [failed]: {}\r\n[last_prompt]: 5056, [prompt_total]: 8256, [completion_tokens]: 191, [wall]: 19.93s, [err]: \r\n\r\nPlease enter your command -> "
-    },
-    {
-      "t": 1797918450.9897718,
+      "t": 1797925101.205768,
       "kind": "in",
       "text": "quit\n"
     },
     {
-      "t": 1797918450.9987829,
+      "t": 1797925101.2145522,
       "kind": "out",
       "text": "[save successfully!]\r\n\r\nBye!\r\n"
     }

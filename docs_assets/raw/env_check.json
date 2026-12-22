@@ -8,12 +8,12 @@
   "text": "uv 0.13.13 (f213d1e48 2026-12-04 x86_64-pc-windows-msvc)\npython 3.12.16\r\ntools registered: 9\r\n",
   "events": [
     {
-      "t": 1797918426.5927186,
+      "t": 1797925086.4215896,
       "kind": "out",
       "text": "uv 0.13.13 (f213d1e48 2026-12-04 x86_64-pc-windows-msvc)\n"
     },
     {
-      "t": 1797918428.0152447,
+      "t": 1797925087.8429418,
       "kind": "out",
       "text": "python 3.12.16\r\ntools registered: 9\r\n"
     }

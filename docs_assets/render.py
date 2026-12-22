@@ -89,12 +89,10 @@ def line_classes(line: str) -> str:
         return "tool"
     if line.startswith("Please enter your command ->") \
             or line.startswith("ALLOW or Not(yes / always / no) ->") \
-            or line.startswith("ALLOW or Not(yes/no) ->") \
             or line.startswith("允许吗？") \
             or line.startswith("请输入你的任务 ->") \
-            or line.startswith("the agent will use the tool:") \
             or line.startswith("Agent 想调用工具:") \
-            or line.startswith("Found the memory, want to continue") \
+            or line.startswith("the agent will use the tool:") \
             or line.startswith("number (empty cancels) ->"):
         return "prompt"
     if line.startswith("PS "):
@@ -138,14 +136,11 @@ def split_segments(line: str, kind: str):
         i = line.index("->") + 2
         return [(line[:i], C_YELLOW), (line[i:].lstrip(), C_CMD)]
     if line.startswith("ALLOW or Not(yes / always / no) ->") \
-            or line.startswith("ALLOW or Not(yes/no) ->") \
             or line.startswith("允许吗？") \
             or line.startswith("number (empty cancels) ->"):
         return [(line, C_YELLOW)]
     if line.startswith("the agent will use the tool:") \
             or line.startswith("Agent 想调用工具:"):
-        return [(line, C_YELLOW)]
-    if line.startswith("Found the memory"):
         return [(line, C_YELLOW)]
     if line.startswith("available skills:") or line.startswith("可用 skill:") \
             or line.startswith("sessions (newest first") \

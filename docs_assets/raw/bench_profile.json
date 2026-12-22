@@ -1,26 +1,21 @@
 {
   "id": "bench_profile",
   "title": "评测档：SLING_PROFILE=bench（权限层旁路）",
-  "cmd": "PS:cd D:\\workplace\\sling; $env:SLING_PROFILE='bench'; D:\\uv\\bin\\uv.exe run --locked sling --task \"Reply with the single word PONG and nothing else. Do not call any tools.\"",
+  "cmd": "PS:cd D:\\workplace\\sling; $env:SLING_PROFILE='bench'; D:\\uv\\bin\\uv.exe run --locked sling --task \"只回复两个字：连通。不要调用任何工具。\"",
   "exit": 0,
   "timed_out": false,
-  "duration": 23.45,
-  "text": "[sling]: profile = bench, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = False/False, turns = 300, wall = None\r\nPONG\r\n[ctx]: 3101 / 64000 tokens, out 24\r\n####SLING_RUN####{\"profile\": \"bench\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 300, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3101, \"prompt_total\": 3101, \"completion_total\": 24, \"wall\": 21.37052035331726, \"err\": \"\"}\r\n",
+  "duration": 10.82,
+  "text": "[sling]: profile = bench, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = False/False, turns = 300, wall = None\r\n连通\r\n[ctx]: 3095 / 64000 tokens, out 52\r\n####SLING_RUN####{\"profile\": \"bench\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"只回复两个字：连通。不要调用任何工具。\", \"max_turns_main\": 300, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3095, \"prompt_total\": 3095, \"completion_total\": 52, \"wall\": 8.585843801498413, \"err\": \"\"}\r\n",
   "events": [
     {
-      "t": 1797919024.463009,
+      "t": 1797925554.4635448,
       "kind": "out",
-      "text": "[sling]: profile = bench, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = False/False, turns = 300, wall = None\r\nP"
+      "text": "[sling]: profile = bench, model = GLM-5.3-Flash, work_space = D:\\workplace\\sling, guard = False/False, turns = 300, wall = None\r\n连通"
     },
     {
-      "t": 1797919024.5047686,
+      "t": 1797925554.520617,
       "kind": "out",
-      "text": "ONG"
-    },
-    {
-      "t": 1797919024.686385,
-      "kind": "out",
-      "text": "\r\n[ctx]: 3101 / 64000 tokens, out 24\r\n####SLING_RUN####{\"profile\": \"bench\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"Reply with the single word PONG and nothing else. Do not call any tools.\", \"max_turns_main\": 300, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3101, \"prompt_total\": 3101, \"completion_total\": 24, \"wall\": 21.37052035331726, \"err\": \"\"}\r\n"
+      "text": "\r\n[ctx]: 3095 / 64000 tokens, out 52\r\n####SLING_RUN####{\"profile\": \"bench\", \"model\": \"GLM-5.3-Flash\", \"thinking\": \"default\", \"task\": \"只回复两个字：连通。不要调用任何工具。\", \"max_turns_main\": 300, \"outcome\": \"completed\", \"calls\": 0, \"turns\": 1, \"ok\": 0, \"failed_by_tag\": {}, \"calls_by_tool\": {}, \"last_prompt\": 3095, \"prompt_total\": 3095, \"completion_total\": 52, \"wall\": 8.585843801498413, \"err\": \"\"}\r\n"
     }
   ],
   "notes": []

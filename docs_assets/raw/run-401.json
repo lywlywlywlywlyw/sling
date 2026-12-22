@@ -2,7 +2,7 @@
   "profile": "local",
   "model": "GLM-5.3-Flash",
   "thinking": "default",
-  "task": "Reply PONG",
+  "task": "回复 PONG",
   "max_turns_main": 50,
   "outcome": "error",
   "calls": 0,
@@ -13,6 +13,6 @@
   "last_prompt": 0,
   "prompt_total": 0,
   "completion_total": 0,
-  "wall": 0.9294040203094482,
+  "wall": 0.9031548500061035,
   "err": "AuthenticationError:Error code: 401 - {'detail': 'Invalid bearer token'}"
 }
