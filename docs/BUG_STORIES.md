@@ -5,6 +5,27 @@
 
 ---
 
+## 2026-12-22 · skill 回合把模板头 64 字符写进会话标题
+
+- **症状**：跑 `/review README.md` 后，会话列表里出现一个叫
+  "You are a strict code reviewer. Review the target path below and…" 的会话。
+- **根因**：会话自动标题取"第一条 user 消息的前 64 字符"（`text[:64]`），
+  而 skill 回合的 user 消息就是渲染后的模板——标题成了模板原文。
+- **修复**：skill 路径传入 `_pending_title`（`/<name> <args>`）覆盖自动标题；
+  回归测试用假 worker 断言标题为 `/review README.md`。
+- **教训**："取输入前 N 字符当标题"只对人类输入成立。任何合成 prompt
+  （skill 模板、compact 摘要）进 user 位之前，都要想标题会变成什么样。
+
+## 2026-12-22 · "空会话不落盘"挡不住已有的 11 个垃圾文件
+
+- **症状**：会话列表前 13 条里 11 条 "New conversation"。懒物化守卫早就加了，
+  但守卫只防"新创建"，之前的旧垃圾一直躺在 `~/.sling/sessions/`。
+- **根因**：修 bug 只修了"增量"，没清"存量"。
+- **修复**：一次性清扫——`messages` 无 user 且 `events` 为空的会话文件直接删；
+  本轮清掉 11 个。
+- **教训**：数据类 bug 修复要配一条存量清洗（或迁移）脚本，否则用户侧的
+  坏数据永远留在那，还会被截图当"没修好"的证据。
+
 ## 2026-12-22 · textual 8.x 里 `Message` 的 import 路径变了
 
 - **症状**：TUI 写完内联权限卡后启动即崩：`ImportError: cannot import name 'Message'
