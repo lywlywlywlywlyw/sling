@@ -118,14 +118,23 @@ def _to_api_tool(tools: list) -> list[dict]:
         } for t in tools
     ]
 
-def _ask_human(tool_call, cfg = CONFIG) -> bool:
+def _ask_human(tool_call, cfg = CONFIG, executor: 'ToolExecution|None' = None) -> bool:
+    from sling.permissions import param_preview
+    try:
+        args = json.loads(tool_call.function.arguments)
+    except ValueError:
+        args = {}
+    preview = param_preview(tool_call.function.name, args)
     if cfg.ui == 'zh':
-        prompt = (f'\nAgent 想调用工具: {tool_call.function.name}: {tool_call.function.arguments}'
-                  f'\n允许吗？(yes/no) -> ')
+        prompt = (f'\nAgent 想调用工具: {tool_call.function.name}: {preview}'
+                  f'\n允许吗？(yes=本次 / always=此会话总是 / no=拒绝) -> ')
     else:
-        prompt = (f'\nthe agent will use the tool: {tool_call.function.name}: {tool_call.function.arguments}'
-                  f'\nALLOW or Not(yes/no) -> ')
+        prompt = (f'\nthe agent will use the tool: {tool_call.function.name}: {preview}'
+                  f'\nALLOW or Not(yes / always / no) -> ')
     ans = input(C.prompt(prompt)).strip().lower()
+    if ans in ('always', 'a') and executor is not None:
+        executor.always_allow.add(tool_call.function.name)
+        return True
     if ans not in cfg.AGREE:
         return False
     return True
@@ -155,6 +164,9 @@ class ToolExecution:
         self.confirm = confirm
         self.last_tool = None
         self.files = {}
+        # (tool_name) -> True once the user answers "always" at the prompt;
+        # static evaluation still runs first and can deny or force an ask
+        self.always_allow: set[str] = set()
         return
 
     def _mark(self, key: str, level: str) -> None:
@@ -277,8 +289,19 @@ class ToolExecution:
             return gate
 
         if tool.risky:
-            if not self.confirm(tool_call, cfg = cfg):
-                return ToolItem(f'[{TAG.DENIED}]: the use of tool was denied by the user, please tell the user about this situation', False, TAG.DENIED)
+            from sling.permissions import evaluate, param_preview
+            decision = 'allow' if tool_call.function.name in self.always_allow else None
+            if decision is None:
+                decision = evaluate(tool_call.function.name, args, risky = True)
+            if decision == 'deny':
+                return ToolItem(f'[{TAG.DENIED}]: this command matches a deny policy and was blocked without asking: {param_preview(tool_call.function.name, args)}', False, TAG.DENIED)
+            if decision == 'ask':
+                try:
+                    allowed = self.confirm(tool_call, cfg = cfg, executor = self)
+                except TypeError:
+                    allowed = self.confirm(tool_call, cfg = cfg)
+                if not allowed:
+                    return ToolItem(f'[{TAG.DENIED}]: the use of tool was denied by the user, please tell the user about this situation', False, TAG.DENIED)
         self.last_tool = current
         
         try:

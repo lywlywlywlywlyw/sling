@@ -390,6 +390,8 @@ class SlingAgent:
             print(C.ok('/sessions' + ('  列出所有会话' if zh else '  list saved sessions')))
             print(C.ok('/resume [n]' + ('  切换会话（不带编号时打开列表）'
                                         if zh else '  switch to a session (list when unnamed)')))
+            print(C.ok('/skill [name] [args]' + ('  运行一个 skill（不带名字时列出）'
+                                                 if zh else '  run a skill (list when unnamed)')))
             print(C.ok('/help' + ('  显示这些命令' if zh else '  show these commands')))
             print(C.ok('/quit' + ('  退出（quit/exit 也行）' if zh else '  leave (quit/exit work too)')))
             return True
@@ -440,6 +442,42 @@ class SlingAgent:
                     print(C.err(('编号无效，已取消' if cfg.ui == 'zh' else 'invalid number, cancelled')))
                 return True
             return self._resume_session(sessions[int(raw) - 1], cfg = cfg)
+
+        if command in ('/skill', '/s'):
+            from sling import skills as skills_mod
+            if not argument.strip():
+                available = skills_mod.list_skills()
+                if not available:
+                    print(C.warn(('没有可用 skill。' if cfg.ui == 'zh'
+                                  else 'No skills available. ')))
+                else:
+                    print(C.dim(('可用 skill:' if cfg.ui == 'zh' else 'available skills:')))
+                    for skill in available:
+                        desc = skill.description.splitlines()[0] if skill.description else ''
+                        print(f'  {skill.name:<12} {desc[:70]}')
+                    print(C.dim('用法: /skill <名字> <参数>' if cfg.ui == 'zh'
+                                else 'usage: /skill <name> <arguments>'))
+                return True
+            skill_name, _, skill_args = argument.partition(' ')
+            skill = skills_mod.resolve_skill(skill_name.strip())
+            if skill is None:
+                print(C.err((f'没有名为 {skill_name.strip()!r} 的 skill，试试不带参数的 /skill'
+                             if cfg.ui == 'zh'
+                             else f'no skill named {skill_name.strip()!r}; try bare /skill for the list')))
+                return True
+            prompt = skills_mod.render_skill(skill, skill_args.strip())
+            print(C.dim(f'[skill]: {skill.name}'))
+            self.message.append({'role': 'user', 'content': prompt})
+            executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
+            result = self._run_turn(client, executer, cfg = cfg)
+            self._save_memory(quiet=True)
+            print(C.dim(
+                f'[outcome]: {result.outcome}, [calls]: {result.calls}, [turns]: {result.turns}, [ok]: {result.ok} '
+                f'[calls_tool]: {result.calls_by_tool}, [failed]: {result.failed_by_tag}\n'
+                f'[last_prompt]: {result.last_prompt}, [prompt_total]: {result.prompt_total}, '
+                f'[completion_tokens]: {result.completion_total}, [wall]: {result.wall:.2f}s, [err]: {result.err}'
+            ))
+            return True
 
         print(C.warn(command + ('  不是可用命令，试试 /help' if cfg.ui == 'zh'
                                 else ' is not a command; try /help')))

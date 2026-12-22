@@ -35,13 +35,39 @@ class CompactContent:
             if role == 'tool':
                 hits.append(f'[tool result]: {str(item.get("content"))[:200]}')
         hits_con = '\n'.join(hits)
+        # six-section structured handoff (borrowed from KamaClaude's compactor):
+        # another instance continues this task from the summary alone, so the
+        # sections decide whether it can pick the work up seamlessly
         return f"""
-Please summarize those conversation history into a working summary report, follow the princle:
-1. What is the total goal of user?
-2. What items have been done? 
-3. What decisions have been made?
-4. What files are included in the task?
-5. What step of the task right now, what is the next step
+You are compressing an agent conversation into a handoff summary.
+Another LLM instance will continue this task from your summary alone — make it complete.
+
+Structure your response with exactly these six sections:
+
+## 1. Original Goal
+One sentence describing what the user asked the agent to accomplish.
+
+## 2. Completed Steps
+Bullet list of what has been done. Be specific (file paths, commands run, decisions made).
+
+## 3. Key Constraints & Discoveries
+Facts learned during the run that affect future decisions (e.g., API limitations,
+file formats, user preferences stated mid-conversation).
+
+## 4. Current File State
+For each file that was created or modified: path, a one-line description of its current state.
+
+## 5. Remaining TODOs
+Ordered list of what still needs to be done to complete the original goal.
+
+## 6. Critical Data
+Any values the next LLM needs verbatim: IDs, tokens, exact error messages, config
+values discovered during the run.
+
+Be concise. Omit reasoning steps and intermediate attempts. Keep conclusions.
+
+--- Conversation history to compress ---
+
 {hits_con}
 """
 
