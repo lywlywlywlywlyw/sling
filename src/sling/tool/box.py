@@ -295,9 +295,12 @@ class ToolExecution:
 
         if tool.risky and getattr(cfg, 'permission_mode', 'interactive') != 'unattended':
             from sling.permissions import evaluate, param_preview
-            decision = 'allow' if tool_call.function.name in self.always_allow else None
-            if decision is None:
-                decision = evaluate(tool_call.function.name, args, risky = True)
+            decision = evaluate(tool_call.function.name, args, risky = True)
+            # 'always' only pre-approves the interactive prompt ('ask'); it
+            # must never override a static deny (Tier 1) even if the user
+            # trusted the tool name earlier in the session
+            if decision == 'ask' and tool_call.function.name in self.always_allow:
+                decision = 'allow'
             if decision == 'deny':
                 return ToolItem(f'[{TAG.DENIED}]: this command matches a deny policy and was blocked without asking: {param_preview(tool_call.function.name, args)}', False, TAG.DENIED)
             if decision == 'ask':

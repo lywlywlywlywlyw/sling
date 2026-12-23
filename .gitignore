@@ -28,3 +28,14 @@ jobs/
 *.tar.gz
 .DS_Store
 /test/
+
+# Guides and tutorials (published on the website, not in the repo)
+GUIDE.md
+GUIDE*.md
+TUTORIAL.md
+TUTORIAL.docx
+
+# docs_assets build toolchain and intermediates (only img/ screenshots stay)
+docs_assets/raw/
+docs_assets/svg/
+docs_assets/*.py

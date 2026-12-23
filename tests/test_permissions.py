@@ -19,6 +19,7 @@ os.environ["SLING_MODEL"] = "deepseek-v4-flash"
 
 import sling.config  # noqa: F401
 from sling.permissions import evaluate, param_preview  # noqa: E402
+from sling.tool.box import TOOLS  # noqa: E402
 
 
 def bash(command: str):
@@ -81,6 +82,31 @@ def test_always_allow_cache_skips_static_ask_but_not_deny():
     # ... but evaluate() still returns deny for destructive input and the
     # execute path checks deny before consulting the cache (see box.py)
     assert evaluate("run_bash", bash("del x.txt")) == "deny"
+
+
+def test_tier2_windows_drive_paths_and_env_home_force_ask():
+    """Windows cmd.exe shapes must hit Tier 2 like their POSIX counterparts."""
+    assert evaluate("run_bash", bash(r"type C:\Windows\win.ini")) == "ask"
+    assert evaluate("run_bash", bash(r"dir C:\Users")) == "ask"
+    assert evaluate("run_bash", bash(r"type C:/Windows/win.ini")) == "ask"
+    assert evaluate("run_bash", bash(r"type %USERPROFILE%\secret.txt")) == "ask"
+    assert evaluate("run_bash", bash("echo %USERPROFILE%")) == "ask"
+
+
+def test_always_allow_never_bypasses_tier1_deny():
+    """'always' pre-approves the interactive prompt only, not a static deny."""
+    from sling.tool.box import ToolExecution
+    rg = {t.name: t for t in TOOLS}
+    class Call:
+        class function:
+            name = "run_bash"
+            arguments = '{"command": "del nonexistent-demo.txt"}'
+    ex = ToolExecution(rg, lambda *a, **k: False)
+    ex.always_allow.add("run_bash")
+    import io, contextlib
+    with contextlib.redirect_stdout(io.StringIO()):
+        result = ex.execute_tool(Call())
+    assert not result.ok and result.tag == "denied", result.content
 
 
 def test_unattended_profile_bypasses_static_evaluation():

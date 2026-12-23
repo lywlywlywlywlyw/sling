@@ -41,11 +41,13 @@ _BASH_DENY = (
 # force a prompt even when an allow pattern matched: anything that leaves the
 # workspace or mutates beyond the obvious
 _BASH_OUTSIDE_CWD = (
-    r'(^|\s)/[A-Za-z]:',        # absolute path with drive letter
-    r'(^|\s)~',                 # tilde home
-    r'(^|\s)\.\.(/|\\|$|\s)',   # parent traversal
-    r'(^|\s|;|&&|\|\|)cd(\s|$)',  # explicit cd
+    r'(^|[\s"\'])[A-Za-z]:[\\/]',  # Windows drive path, e.g. C:\ or C:/
+    r'(^|\s)/[A-Za-z]:',           # POSIX-style /C: drive path
+    r'(^|\s)~',                    # tilde home
+    r'(^|\s)\.\.(/|\\|$|\s)',      # parent traversal
+    r'(^|\s|;|&&|\|\|)cd(\s|$)',   # explicit cd
     r'\$\{?HOME\b', r'\$\{?USERPROFILE\b',
+    r'%USERPROFILE%|%HOMEPATH%',   # cmd.exe env-var home references
 )
 
 DEFAULT_POLICIES: dict[str, ToolPolicy] = {

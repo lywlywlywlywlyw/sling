@@ -5,6 +5,12 @@
     <img src="assets/logo-light.svg" alt="Sling" width="420">
   </picture>
   <p>A small, complete coding agent in ~1,700 lines of Python.</p>
+  <p>
+    <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
+    · <a href="#safety-model">Safety model</a>
+    · <a href="#writing-a-tool">Write a tool</a>
+    · 中文说明见指南
+  </p>
 </div>
 
 ---
@@ -13,6 +19,10 @@
 
 Sling is a coding agent you can read end to end. One agent loop, nine tools,
 one file per subsystem — no framework layers between you and the request.
+
+It sits between [mini-agent](https://github.com/lywlywlywlywlyw/mini-agent)
+(352 lines, the teaching version) and a full harness: real enough to use
+daily, small enough to understand completely.
 
 - **Pydantic tools** — typed inputs, generated JSON Schema, validation before
   execution.
@@ -29,7 +39,7 @@ one file per subsystem — no framework layers between you and the request.
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+ (uv installs it).
 
 ```sh
-git clone https://github.com/sling/sling.git
+git clone https://github.com/lywlywlywlywlyw/sling.git
 cd sling
 uv sync --locked
 ```
@@ -140,12 +150,14 @@ agent = SlingAgent([*TOOLS, ToolDefinition(
 See [Pydantic models](https://docs.pydantic.dev/latest/concepts/models/) for
 input-schema details.
 
-## Documentation
+## Learn more
 
-| Document | Contents |
-| --- | --- |
-| [TUTORIAL.md](TUTORIAL.md) | Scene-by-scene walkthrough with screenshots (Chinese) |
-| [QUICKSTART.md](QUICKSTART.md) | Windows setup, verified commands, troubleshooting |
+The [10-chapter practical guide](https://lywlywlywlywlyw.github.io/blog/sling-guide/)
+walks one running example — a mini travel assistant — through every face of
+sling: the agent loop, the four permission tiers, context compaction, sessions
+and credentials, six-section handover summaries, sub-agents, skills, the bench
+profile, sandbox boundaries, and endpoint/credential/retry infrastructure.
+Each capability comes with real screenshots. Available in Chinese and English.
 
 ## Development
 
@@ -158,4 +170,4 @@ CI runs both on every push.
 
 ## License
 
-No license file has been published yet — all rights reserved by default.
+[MIT](LICENSE)

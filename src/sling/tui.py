@@ -241,8 +241,8 @@ def agent_worker() -> None:
 
 class InlinePermission(Static):
     """Permission prompt embedded in the message flow (kama's PermissionSelect):
-    cursor-navigable choices plus y/a/n/d shortcuts. Dismisses itself with the
-    decision, so the feed keeps scrolling instead of a modal covering it."""
+    cursor-navigable choices plus y/a/n/1/2/3 shortcuts. Dismisses itself with
+    the decision, so the feed keeps scrolling instead of a modal covering it."""
 
     can_focus = True
     BORDER_TITLE = "PERMISSION REQUIRED"
@@ -253,6 +253,9 @@ class InlinePermission(Static):
         border: round #6edbc5; background: #172433;
     }
     InlinePermission:focus { border: heavy #6edbc5; }
+    InlinePermission #perm-content {
+        height: auto; max-height: 8; background: #10161f; padding: 0 1;
+    }
     """
 
     CHOICES = (("allow", "Allow once", "y"),
@@ -391,7 +394,7 @@ class SlashCompleteWidget(Static):
                 lines.append(f"  [bold cyan]❯ /{name}[/bold cyan]{desc_part}")
             else:
                 lines.append(f"    [cyan]/{name}[/cyan]{desc_part}")
-        lines.append("[dim]  ↑↓ navigate · tab/enter select · esc dismiss[/dim]")
+        lines.append("[dim]  ↑↓ navigate · tab select · enter send · esc dismiss[/dim]")
         self.update("\n".join(lines))
 
 
@@ -673,7 +676,10 @@ class SlingApp(App):
         message to the callback (used by InlinePermission)."""
         widget._callback = callback
         feed = self.query_one("#feed", VerticalScroll)
-        self.mount(widget)
+        # mount INTO the feed: mounting on the App puts it on the screen root,
+        # where it floats over the composer and status bar instead of scrolling
+        # with the messages
+        feed.mount(widget)
         feed.scroll_end(animate=False)
 
     def on_inline_permission_decided(self, event: InlinePermission.Decided) -> None:
