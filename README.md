@@ -6,10 +6,10 @@
   </picture>
   <p>A small, complete coding agent in ~1,700 lines of Python.</p>
   <p>
-    <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
+    <a href="README.zh-CN.md">中文说明</a>
+    · <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
     · <a href="#safety-model">Safety model</a>
     · <a href="#writing-a-tool">Write a tool</a>
-    · 中文说明见指南
   </p>
 </div>
 

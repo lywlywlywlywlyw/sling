@@ -1,0 +1,157 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img src="assets/logo-light.svg" alt="Sling" width="420">
+  </picture>
+  <p>一个用约 1700 行 Python 写成的小型完整编码智能体。</p>
+  <p>
+    <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10 章实战指南</a>
+    · <a href="#安全模型">安全模型</a>
+    · <a href="#写一个工具">写一个工具</a>
+    · English README below
+  </p>
+</div>
+
+---
+
+## 概览
+
+Sling 是一个你能从头读到尾的编码智能体。一个 agent 循环，九个工具，一个子系统一个文件——你和请求之间没有任何框架层。
+
+它处在 [mini-agent](https://github.com/lywlywlywlywlyw/mini-agent)
+（352 行教学版）和完整 harness 之间：真实到可以日常使用，小到可以完全读懂。
+
+- **Pydantic 工具**——类型化输入，自动生成 JSON Schema，执行前先验证。
+- **可靠的传输层**——流式响应、指数退避重试、token 级上下文压缩。
+- **会话记忆**——对话可以从中断的地方接着聊。
+- **两个入口**——一个纯 REPL 和一个单文件 [TUI](src/sling/tui.py)，支持切换模型。
+- **任何 OpenAI 兼容端点**——DeepSeek、AMD Radeon Cloud，或其他任何端点，四行配置。
+
+## 安装
+
+需要 [uv](https://docs.astral.sh/uv/) 和 Python 3.12+（uv 会自动装）。
+
+```sh
+git clone https://github.com/lywlywlywlywlyw/sling.git
+cd sling
+uv sync --locked
+```
+
+## 快速开始
+
+先存一次 API 配置，然后启动：
+
+```sh
+sling login                  # 提示输入 key（隐藏输入）
+sling status                 # 显示 key 当前从哪来
+uv run --locked sling        # REPL
+sling-tui                    # TUI
+```
+
+`sling login` 支持非交互参数：
+
+```sh
+sling login --key rc-... --provider openai \
+            --base-url https://your-endpoint/v1 --model GLM-5.3-Flash
+```
+
+所有内容存在 `~/.sling/credentials.json`（在项目之外，永远不会进仓库）。`sling logout` 删除。
+
+也可以用环境变量或项目根目录的 `.env`：
+
+```ini
+SLING_PROVIDER=openai
+SLING_BASE_URL=https://your-endpoint/v1
+SLING_MODEL=GLM-5.3-Flash
+SLING_API_KEY=your-key
+```
+
+key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling status` 显示当前生效的来源。
+
+### 项目指令（AGENTS.md）
+
+在启动 sling 的目录放一个 `AGENTS.md`，它会被追加到该工作区每个会话的系统提示词：
+
+```markdown
+# 项目规则
+
+- 本项目用 cmd.exe，不用 bash。
+- 测试命令：uv run --locked pytest tests/
+- 不要碰 vendor/ 里的文件。
+```
+
+没有这个文件就什么都不变；超过约 24k 字符会被截断。
+其他编码智能体也读同一个文件，一份文件大家通用。
+
+`SLING_PROVIDER` 是 `deepseek`（默认）或 `openai`（任何 OpenAI 兼容端点）。
+运行 `uv run --locked sling --help` 查看 `--task`、`--model`、`--provider` 和 `--ui`。
+
+### TUI 快捷键
+
+| 按键 | 动作 |
+| --- | --- |
+| `Enter` | 发送消息 |
+| `Ctrl+N` / `F2` | 新会话 / 会话列表 |
+| `Ctrl+M`、`/model` | 切换模型 |
+| `Ctrl+E` | 展开工具详情 |
+| `Ctrl+C` / `Ctrl+Q` | 取消任务 / 退出 |
+
+## 安全模型
+
+| 边界 | 行为 |
+| --- | --- |
+| 读 | 仅限工作区；`.env`、`*.key`、`.ssh/` 直接拒绝 |
+| 写 | 只能写 `sandbox/` |
+| shell 环境 | 剥离 `*KEY*`、`*TOKEN*`、`*SECRET*`、`*PASSWORD*`、`*AUTH*` |
+| 工具调用 | `run_bash`、`run_sandbox`、`run_subagent` 在交互模式下需要审批 |
+| 代码执行 | `run_sandbox` 用禁网只读的 Docker 容器 |
+
+`SLING_PROFILE=bench` 会解除这些限制，用于无人值守评测。
+Windows 上 `run_bash` 用 `cmd.exe`；`run_sandbox` 需要 WSL2。
+
+## 写一个工具
+
+```python
+from pydantic import BaseModel, ConfigDict, Field
+
+from sling.agent import SlingAgent
+from sling.tool.box import TOOLS, ToolDefinition
+
+
+class CountWordsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, description="要数词的文本。")
+
+
+def count_words(args: CountWordsInput) -> str:
+    return str(len(args.text.split()))
+
+
+agent = SlingAgent([*TOOLS, ToolDefinition(
+    name="count_words",
+    description="数一下文本里用空白分隔的词数。",
+    parameters=CountWordsInput,
+    function=count_words,
+    risky=False,
+)])
+```
+
+输入 schema 细节见 [Pydantic 模型文档](https://docs.pydantic.dev/latest/concepts/models/)。
+
+## 了解更多
+
+[10 章实战指南](https://lywlywlywlywlyw.github.io/blog/sling-guide/)用一个贯穿案例——一个小旅行助手——把 sling 的每一面走了一遍：agent 循环、四层权限、上下文压缩、会话与凭证、六段交接书摘要、子智能体、skills、bench 档、sandbox 边界，以及端点/凭证/重试的基础设施。每个能力都配真实截图。有中文和英文两个版本。
+
+## 开发
+
+```sh
+uv run --with pytest --locked pytest tests/   # 离线测试套件
+uv run --locked ruff check src         # lint
+```
+
+CI 在每次 push 时运行以上两项。
+
+## 许可证
+
+[MIT](LICENSE)
