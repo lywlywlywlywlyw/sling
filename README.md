@@ -85,7 +85,7 @@ SLING_API_KEY=your-key
 Key precedence: real environment variables > `sling login` credentials >
 `.env`. `sling status` reports the source currently in effect.
 
-A real REPL session (live DeepSeek call, `/help`, streamed answer with
+A real REPL session (live GLM call, `/help`, streamed answer with
 token accounting):
 
 <p align="center">

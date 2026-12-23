@@ -76,7 +76,7 @@ SLING_API_KEY=your-key
 
 key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling status` 显示当前生效的来源。
 
-一次真实的 REPL 会话（真实调用 DeepSeek，`/help`、流式回答、token 计账都在）：
+一次真实的 REPL 会话（真实调用 GLM，`/help`、流式回答、token 计账都在）：
 
 <p align="center">
   <img src="assets/repl-live.png" alt="sling REPL 实跑会话" width="720">
