@@ -1135,12 +1135,14 @@ class SlingApp(App):
                     decision = "allow"
                 else:
                     answer = asyncio.get_running_loop().create_future()
-                    feed = self.query_one("#feed", VerticalScroll)
                     prompt = InlinePermission(event["id"], event["name"], event["arguments"])
 
                     def on_decided(decided: InlinePermission.Decided) -> None:
                         if not answer.done():
-                            answer.set_result(decided)
+                            # resolve with the decision string ('allow' /
+                            # 'always' / 'deny'), not the message object: the
+                            # caller below compares it against those literals
+                            answer.set_result(decided.decision)
 
                     self.mount_inline(prompt, on_decided)
                     decision = await answer
