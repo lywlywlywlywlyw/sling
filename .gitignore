@@ -39,3 +39,6 @@ TUTORIAL.docx
 docs_assets/raw/
 docs_assets/svg/
 docs_assets/*.py
+
+# Internal dev notes
+docs/BUG_STORIES.md
