@@ -34,6 +34,17 @@ daily, small enough to understand completely.
 - **Any OpenAI-compatible endpoint** — DeepSeek, AMD Radeon Cloud, or anything
   else with four lines of configuration.
 
+## Context compaction
+
+Long sessions don't die at the context window. When prompt tokens cross
+`compact_limit` (default 64k, configurable), a summarizing sub-agent
+compresses the whole history into a fixed six-section handoff — original
+goal, completed steps, key constraints and discoveries, current file state,
+remaining TODOs, critical data — and the same agent continues from that
+summary alone. The design goal: another instance could pick the task up
+from the handoff without losing the thread, which is what makes unattended
+long tasks viable.
+
 ## Installation
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+ (uv installs it).
