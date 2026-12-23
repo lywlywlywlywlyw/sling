@@ -46,8 +46,15 @@ uv sync --locked
 sling login                  # 提示输入 key（隐藏输入）
 sling status                 # 显示 key 当前从哪来
 uv run --locked sling        # REPL
-sling-tui                    # TUI
+uv run --locked sling-tui    # TUI
 ```
+
+> **为什么 TUI 要用长命令？** 这些脚本装在项目的 `.venv` 里，`.venv` 不在
+> `PATH` 上——直接敲 `sling-tui` 会报「无法将 sling-tui 项识别为
+> cmdlet、函数、脚本文件或可运行程序的名字」（PowerShell）或「不是内部或
+> 外部命令」（cmd）。`uv run` 会替你进入这个 venv 再执行命令，所以本
+> README 里所有启动命令都带 `uv run --locked` 前缀。REPL 同理，用
+> `uv run --locked sling`，不要直接敲 `sling`。
 
 `sling login` 支持非交互参数：
 
@@ -68,6 +75,12 @@ SLING_API_KEY=your-key
 ```
 
 key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling status` 显示当前生效的来源。
+
+一次真实的 REPL 会话（真实调用 DeepSeek，`/help`、流式回答、token 计账都在）：
+
+<p align="center">
+  <img src="assets/repl-live.png" alt="sling REPL 实跑会话" width="720">
+</p>
 
 ### 项目指令（AGENTS.md）
 

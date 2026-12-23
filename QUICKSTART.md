@@ -107,12 +107,16 @@ DEEPSEEK_API_KEY=sk-你的key
 | --- | --- | --- |
 | **交互 REPL** | `uv run --locked sling` | 危险工具会逐次征求同意；`quit` / `exit` / `bye` 退出 |
 | **单次任务** | `uv run --locked sling --task "把 README 里的工具整理成表格" --telemetry-out run.json` | 无人值守，结束时输出一行结构化 JSON |
-| **TUI** | `sling-tui` | 全屏界面；加 `--demo` 可**不填 key** 直接看 |
+| **TUI** | `uv run --locked sling-tui` | 全屏界面；加 `--demo` 可**不填 key** 直接看 |
+
+> **踩坑提示**：直接敲 `sling-tui` 或 `sling` 会报「无法将该项识别为 cmdlet……」。
+> 这些脚本装在项目 `.venv` 里，不在 `PATH` 上，**必须通过 `uv run --locked` 启动**，
+> 它会替你进入 venv 再执行。下面所有命令同理。
 
 **第一次建议先跑 TUI demo** —— 不需要 key、不产生费用，能立刻看到界面长什么样：
 
 ```powershell
-sling-tui --demo
+uv run --locked sling-tui --demo
 ```
 
 想先花几分钱试试真实效果，用这道**只读、不跑命令**的小题（实测约 0.02 元）：
@@ -233,6 +237,7 @@ sling is a compact (~1,700-line) Python coding agent built for learning ...
 | `run_sandbox requires Docker` | Docker 未装或未启动 | 启动 Docker Desktop，或改用 WSL2 |
 | 首次 `uv sync` 退出码非 0 | uv 把进度写到 stderr，PowerShell 会包成一条错误记录 | 再执行一次；判定成功看 `.venv` 是否为 Python 3.12 |
 | TUI 打不开 | 终端不支持全屏 | 用 Windows Terminal，或先用 REPL |
+| `sling-tui` / `sling` 报「无法识别」 | 脚本在 `.venv` 里，不在 `PATH` 上 | 加前缀：`uv run --locked sling-tui` |
 
 ## 9. 不花钱的验证清单
 
@@ -244,10 +249,10 @@ uv run --locked sling --help
 uv run --locked python -c "from sling.tool.box import TOOLS; print(len(TOOLS))"
 
 # 3) TUI 入口可用
-sling-tui --help
+uv run --locked sling-tui --help
 
 # 4) 无 key 也能看界面
-sling-tui --demo
+uv run --locked sling-tui --demo
 ```
 
 这前三条与项目 CI 里的离线检查等价，全过说明装好了。

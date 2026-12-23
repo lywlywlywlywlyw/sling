@@ -52,8 +52,16 @@ Store your API settings once, then launch:
 sling login                  # prompts for the key (hidden input)
 sling status                 # shows which source the key comes from
 uv run --locked sling        # REPL
-sling-tui                    # TUI
+uv run --locked sling-tui    # TUI
 ```
+
+> **Why the long command for the TUI?** The scripts are installed inside the
+> project's `.venv`, which is not on your `PATH` — so typing `sling-tui`
+> directly fails with "not recognized as a cmdlet/program" (PowerShell) or
+> "not recognized as an internal or external command" (cmd). `uv run` runs
+> the command inside that venv for you, which is why every launch command in
+> this README carries the `uv run --locked` prefix. The same applies to the
+> REPL: use `uv run --locked sling`, not `sling`.
 
 `sling login` accepts flags for non-interactive setup:
 
@@ -76,6 +84,13 @@ SLING_API_KEY=your-key
 
 Key precedence: real environment variables > `sling login` credentials >
 `.env`. `sling status` reports the source currently in effect.
+
+A real REPL session (live DeepSeek call, `/help`, streamed answer with
+token accounting):
+
+<p align="center">
+  <img src="assets/repl-live.png" alt="sling REPL live session" width="720">
+</p>
 
 ### Project instructions (AGENTS.md)
 
