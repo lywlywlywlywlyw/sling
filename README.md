@@ -13,6 +13,15 @@
   </p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=lywlywlywlywlyw/sling&type=Date&theme=github-dark">
+    <img src="https://api.star-history.com/svg?repos=lywlywlywlywlyw/sling&type=Date&theme=github-light" alt="Star History Chart" width="720">
+  </picture>
+  <br>
+  <a href="https://star-history.com/#lywlywlywlywlyw/sling&Date">Star history</a>
+</p>
+
 ---
 
 ## Overview
