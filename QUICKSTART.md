@@ -186,6 +186,14 @@ sling is a compact (~1,700-line) Python coding agent built for learning ...
 > ⚠️ 安全提醒：`--task` 模式下 `run_bash` **不征求同意**，会在你的工作目录直接执行 shell。
 > 在不受信任的目录里跑，请优先用交互模式；`write_file` / `edit_file` 仍受"只能写 `sandbox/`"限制。
 
+交互模式里想看 agent 刚才干了什么，用 `/trace`：每次工具调用（参数、成败、耗时）、
+每次上下文压缩、每轮结束状态都记进会话文件，失败调用带着拒绝原因（`need_read` / `stale` / `denied`）：
+
+```
+/trace          整个会话的轨迹
+/trace 20       只看最近 20 条
+```
+
 ## 5. 它默认怎么限制 Agent
 
 | 项 | 默认行为 | 怎么调整 |
@@ -196,7 +204,7 @@ sling is a compact (~1,700-line) Python coding agent built for learning ...
 | bash 超时 | 90 秒 | 代码内 `bash_timeout` |
 | 轮数上限 | 主 Agent 50 轮 / 子 Agent 20 轮 | 代码内 |
 | 上下文压缩 | prompt 超过 30 万 token 才压缩，保留最近 20 条 | `SLING_COMPACT_LIMIT` |
-| 会话记忆 | 存 `sling.json`，启动时问"是否继续" | 删除该文件即开始新会话 |
+| 会话记忆 | 存 `~/.sling/sessions/`（每会话一个 JSON），REPL 里 `/new` 开新会话、`/resume` 切回旧会话 | REPL 里 `/sessions` 列出全部会话 |
 | 文件可写性校验 | 改文件前必须**读过**，且读后不能变 | 代码内 `edit_require_read` 等 |
 
 ## 6. Windows 已知限制（实测）
@@ -219,11 +227,13 @@ sling is a compact (~1,700-line) Python coding agent built for learning ...
 | 路径 | 作用 | 是否入库 |
 | --- | --- | --- |
 | `.venv/` | uv 建的 Python 3.12 环境 | 忽略 |
-| `sling.json` | 会话记忆（启动时问是否继续） | 忽略 |
-| `sling_history.jsonl` | 压缩时被删掉的旧历史留档 | 忽略 |
 | `sandbox/` | **唯一可写目录** | 忽略 |
 | `.local/tui-sessions/` | TUI 的会话存档 | 忽略 |
 | `jobs/` | benchmark 产出 | 忽略 |
+
+会话记忆不在项目目录里，统一存 `~/.sling/sessions/`（每会话一个 JSON，含执行轨迹）；
+项目根遗留的旧版 `sling.json` 启动时会自动迁移过去。压缩时被删掉的旧历史留档在
+`sling_history.jsonl`。
 
 ## 8. 排错速查
 
