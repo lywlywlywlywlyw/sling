@@ -24,7 +24,7 @@ sling = "sling.main:main"
 sling-tui = "sling.tui:main"
 
 [dependency-groups]
-dev = ["ruff>=0.6"]
+dev = ["ruff>=0.6", "pytest>=8.3"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sling"]
