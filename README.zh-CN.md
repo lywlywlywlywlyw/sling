@@ -101,6 +101,25 @@ key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling stat
 没有这个文件就什么都不变；超过约 24k 字符会被截断。
 其他编码智能体也读同一个文件，一份文件大家通用。
 
+### 执行轨迹（trace）
+
+每次工具调用（参数、成败、拒绝 tag、耗时）、每次压缩、每轮运行结果都会记录
+进会话文件的 `events` 数组——会话文件本身就是一份可回放的轨迹：
+
+```
+/trace          查看本会话完整轨迹
+/trace 20       只看最近 20 条
+```
+
+```
+20:04:53 tool_call   read_file: {"file_path": "README.md", "limit": 1}  [12ms]
+20:04:54 run_end     outcome=completed, turns=2, calls=1, prompt_total=6454, wall=6.32
+```
+
+失败的调用带拒绝 tag（`need_read`、`stale`、`denied`……），跑砸了可以事后定位。
+每会话事件上限 500 条；`--task` 模式另有 `####SLING_RUN####` 单行摘要和
+`--telemetry-out` JSON，供评测脚本使用。
+
 `SLING_PROVIDER` 是 `deepseek`（默认）或 `openai`（任何 OpenAI 兼容端点）。
 运行 `uv run --locked sling --help` 查看 `--task`、`--model`、`--provider` 和 `--ui`。
 

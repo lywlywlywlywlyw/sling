@@ -119,6 +119,27 @@ appended to the system prompt for every session in that workspace:
 Missing file changes nothing; files over ~24k characters are truncated.
 The same file is read by other coding agents, so one file serves them all.
 
+### Execution trace
+
+Every tool call (arguments, outcome, tag, duration), every compaction, and
+each run result is recorded into the session file's `events` array, so a
+session doubles as a replayable trace of what the agent did:
+
+```
+/trace          full trace of this session
+/trace 20       last 20 events only
+```
+
+```
+20:04:53 tool_call   read_file: {"file_path": "README.md", "limit": 1}  [12ms]
+20:04:54 run_end     outcome=completed, turns=2, calls=1, prompt_total=6454, wall=6.32
+```
+
+Failed calls carry their refusal tag (`need_read`, `stale`, `denied`, ...),
+so a bad run can be diagnosed after the fact. Events are capped at 500 per
+session; `--task` runs additionally emit the one-line `####SLING_RUN####`
+summary and `--telemetry-out` JSON for eval scripts.
+
 `SLING_PROVIDER` is `deepseek` (default) or `openai` (any OpenAI-compatible
 endpoint). Run `uv run --locked sling --help` for `--task`, `--model`,
 `--provider`, and `--ui`.

@@ -78,6 +78,19 @@ class SlingAgent:
         # tools approved with "always" at the prompt: lives on the agent, not
         # on a per-turn ToolExecution, so it survives across REPL turns
         self.session_always_allow: set[str] = set()
+        # execution trace: one entry per tool call / compaction / turn result,
+        # persisted in the session file's "events" array for post-run review
+        self.events: list = []
+        return
+
+    def record_event(self, kind: str, cfg = CONFIG, **fields) -> None:
+        """Append one trace event. Capped: a long session must not grow the
+        session file without bound."""
+        MAX_EVENTS = 500
+        event = {'ts': round(time.time(), 3), 'kind': kind, **fields}
+        self.events.append(event)
+        if len(self.events) > MAX_EVENTS:
+            del self.events[:len(self.events) - MAX_EVENTS]
         return
 
     def _migrate_legacy_memory(self, cfg = CONFIG):
@@ -123,6 +136,9 @@ class SlingAgent:
                     return self.message
                 # both the bare-list legacy shape and the store wrapper work
                 self.message = data.get('messages', data) if isinstance(data, dict) else data
+                events = data.get('events') if isinstance(data, dict) else None
+                if isinstance(events, list):
+                    self.events = events
                 return self.message
             # declined: keep the old file intact and start a fresh one, so the
             # next save cannot overwrite the conversation the user kept
@@ -151,6 +167,7 @@ class SlingAgent:
                                    'messages': [], 'tokens': 0, 'events': []}
             payload['messages'] = self.message
             payload['tokens'] = self.last_prompt_tokens
+            payload['events'] = self.events
             if payload.get('title') in (None, '', 'New conversation'):
                 first_user = next((m.get('content', '') for m in self.message
                                    if m.get('role') == 'user'), '')
@@ -259,6 +276,7 @@ class SlingAgent:
                     self.message = COMPACT.compact_content(client, self.message, self.session_memory, cfg = cfg)
                     self._save_memory(quiet=True)
                     self.last_prompt_tokens = 0
+                    self.record_event('compact')
                 response, truncated = retry_call(lambda: self._request_agent(client, cfg = cfg), cfg = cfg)
                 if truncated is not None:
                     note = ('\n\n[Your previous response was cut off at the output token limit. Be more concise, or take an action instead of continuing to reason.]')
@@ -288,6 +306,7 @@ class SlingAgent:
                     self.message.append(d)
                     try:
                         for tool_call in message.tool_calls:
+                            tool_start = time.time()
                             res = executer.execute_tool(tool_call, cfg =cfg)
                             calls += 1
                             by_tool[tool_call.function.name] = by_tool.get(tool_call.function.name, 0) + 1
@@ -300,7 +319,15 @@ class SlingAgent:
                                 by_tag[res.tag] = by_tag.get(res.tag, 0) + 1
                             self.message.append(
                                 {'role': 'tool', 'tool_call_id': tool_call.id, 'content': content}
-                            ) 
+                            )
+                            # trace: arguments are model input, already small;
+                            # clip the same way log_tool does for the console
+                            trace_args = tool_call.function.arguments
+                            if len(trace_args) > 200:
+                                trace_args = trace_args[:200] + '...[clipped]'
+                            self.record_event('tool_call', tool = tool_call.function.name,
+                                              args = trace_args, ok = res.ok, tag = res.tag,
+                                              dur_ms = round((time.time() - tool_start) * 1000))
                             log_tool(tool_call, res, cfg = cfg)
                     except KeyboardInterrupt:
                         self._fill_interrupted(message.tool_calls, cfg = cfg)
@@ -320,12 +347,18 @@ class SlingAgent:
         except KeyboardInterrupt:
             outcome = OUTCOME.INTERRUPTED
             print(C.warn('[intterupted]: the action was intterupted'))
+            self.record_event('run_end', outcome = outcome)
             self._save_memory(quiet=True)
         except Exception as e:
             outcome = OUTCOME.ERROR
             err = f'{type(e).__name__}:{e}'
             print(C.err(f'[run failed]: agent run failed: {err}'))
+            self.record_event('run_end', outcome = outcome, err = err)
             self._save_memory(quiet=True)
+        if outcome != OUTCOME.ERROR or not err:
+            self.record_event('run_end', outcome = outcome, turns = turns, calls = calls,
+                              prompt_total = prompt_total, completion_total = completion_total,
+                              wall = round(time.time() - start, 2))
         return Result(
             outcome = outcome,
             calls = calls,
@@ -401,6 +434,8 @@ class SlingAgent:
                                         if zh else '  switch to a session (list when unnamed)')))
             print(C.ok('/skill [name] [args]' + ('  运行一个 skill（不带名字时列出）'
                                                  if zh else '  run a skill (list when unnamed)')))
+            print(C.ok('/trace [n]' + ('  查看本会话的执行轨迹（n 为只看最近 n 条）'
+                                       if zh else "  show this session's execution trace (n = last n events)")))
             print(C.ok('/help' + ('  显示这些命令' if zh else '  show these commands')))
             print(C.ok('/quit' + ('  退出（quit/exit 也行）' if zh else '  leave (quit/exit work too)')))
             return True
@@ -490,6 +525,36 @@ class SlingAgent:
                 f'[last_prompt]: {result.last_prompt}, [prompt_total]: {result.prompt_total}, '
                 f'[completion_tokens]: {result.completion_total}, [wall]: {result.wall:.2f}s, [err]: {result.err}'
             ))
+            return True
+
+        if command == '/trace':
+            zh = cfg.ui == 'zh'
+            events = self.events
+            if not events:
+                print(C.warn(('本会话还没有执行事件。' if zh
+                              else 'No events recorded in this session yet.')))
+                return True
+            limit_text = argument.strip()
+            if limit_text.isdigit() and int(limit_text) > 0:
+                events = events[-int(limit_text):]
+            kind_color = {'tool_call': C.tool, 'compact': C.warn, 'run_end': C.ok}
+            for event in events:
+                ts = time.strftime('%H:%M:%S', time.localtime(event.get('ts', 0)))
+                kind = event.get('kind', '?')
+                if kind == 'tool_call':
+                    body = (f"{event.get('tool')}: {event.get('args', '')}"
+                            + ('' if event.get('ok') else f"  -> Failed {event.get('tag', '')}"))
+                    extra = f"  [{event.get('dur_ms', 0)}ms]"
+                elif kind == 'compact':
+                    body, extra = 'context compacted', ''
+                else:
+                    body = ', '.join(f'{key}={event[key]}' for key in
+                                     ('outcome', 'turns', 'calls', 'prompt_total', 'completion_total', 'wall')
+                                     if key in event)
+                    if event.get('err'):
+                        body += f" err={event['err']}"
+                    extra = ''
+                print(f'{C.dim(ts)} {kind_color.get(kind, str)(kind):<24} {body}{C.dim(extra)}')
             return True
 
         print(C.warn(command + ('  不是可用命令，试试 /help' if cfg.ui == 'zh'
