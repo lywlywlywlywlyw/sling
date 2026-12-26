@@ -7,11 +7,7 @@ allowed_tools:
   - grep_file
 ---
 
-你在处理一个编码智能体（harness）相关的问题：可能是设计自己的 harness、调试 agent 的反常行为、或理解 sling 的某个机制。$ARGUMENTS 是用户此刻的疑问或任务。
-
-sling 的源码布局只有一层：`src/sling/` 下 agent.py（循环）、tool/box.py（九个工具与执行器）、permissions.py（四层权限）、compact.py（压缩）、skills.py（skill 加载）、credentials.py（凭证链）、bench_profile.py（评测档）、config.py（全部配置与 system prompt）、tui.py（全屏界面）。找一个机制先看对应文件，整个项目没有魔法。
-
-先按 $ARGUMENTS 对号入座跳到对应小节；定位不了再看最后的「排查顺序」。
+按 $ARGUMENTS 对号入座跳到对应小节；定位不了再看最后的「排查顺序」。
 
 ## 一、agent 循环：一轮的精确形状（agent.py `_run_turn`）
 
