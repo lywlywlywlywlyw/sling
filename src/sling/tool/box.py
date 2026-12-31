@@ -282,6 +282,9 @@ class ToolExecution:
         try:
             args = tool.parameters.model_validate_json(tool_call.function.arguments)
         except ValidationError as e:
+            if tool.parameters is RunTodoInput:
+                message = e.errors()[0]['msg']
+                return ToolItem(f'[{TAG.INVALID_ARGS}]: {message}', False, TAG.INVALID_ARGS)
             return ToolItem(f'[{TAG.INVALID_ARGS}]: cannot unpack the json format: {e}', False, TAG.INVALID_ARGS)
 
         funs = tool.function
@@ -638,18 +641,27 @@ class TodoItem(BaseModel):
     activeForm: Nonblank = Field(description = 'the active form of the content in the task, (e.g. fixing the bug)')
     status: StatusItem = Field(description = 'the status of the task, including pending, in_progress and completed')
 
+EMPTY_TODO_ERROR = 'Provide at least one todo item or set clear=true to clear the list.'
+
 class RunTodoInput(BaseModel):
     model_config = ConfigDict(extra = 'forbid')
-    items: list[TodoItem] = Field(description = 'the todo list', min_length = 1, max_length = 20)
+    items: list[TodoItem] = Field(default_factory=list, description='the todo list', max_length=20)
+    clear: bool = Field(default=False, strict=True, description='clear the list when items is empty')
 
     @model_validator(mode = 'after')
     def test_status(self):
+        if not self.items and not self.clear:
+            raise ValueError(EMPTY_TODO_ERROR)
+        if self.items and self.clear:
+            raise ValueError('Omit items when clearing the todo list.')
         in_progress_count = sum(1 for t in self.items if t.status == 'in_progress')
         if in_progress_count > 1:
             raise ValueError(f'[invalid status]: there is only one thing can be in progress')
         return self
 
 def run_todo(inp: RunTodoInput, cfg = CONFIG) -> str:
+    if not inp.items and not inp.clear:
+        return EMPTY_TODO_ERROR
     return TODO.update(inp.items)
 
 class AgentType(str, Enum):
@@ -738,7 +750,8 @@ TOOLS = [
     ToolDefinition('edit_file', 'Replace a specific string in an existing file. You must have read the file first, and it must not have changed since. old_string must match the file exactly and must not contain line-number prefixes. On success the tool echoes the resulting lines with their real line numbers.', EditFileInput, edit_file, False),
     ToolDefinition('run_bash', 'operate the terminal by using the command', RunBashInput, run_bash, True),
     ToolDefinition('run_sandbox', 'Run code in a disposable Docker Python 3.12 container with no network and resource limits. Only sandbox/ is shared, as /workspace; writes there persist. Requires Docker and a locally pulled python:3.12-slim image. Prefer this for running generated code; run_bash executes on the host.', RunSandboxInput, run_sandbox, True),
-    ToolDefinition('run_todo', 'build and update the todo list', RunTodoInput, run_todo, False),
+    ToolDefinition('run_todo', 'Update the todo list with non-empty items, or set clear=true '
+                   'without items to clear it', RunTodoInput, run_todo, False),
     ToolDefinition('run_subagent', 'build and run the subagent to finish the task', RunSubAgentInput, run_subagent, True)
 ]
 
