@@ -323,6 +323,7 @@ BUILTIN_COMMANDS: list[tuple[str, str]] = [
     ("model", "switch the model (Ctrl+M)"),
     ("new", "start a fresh session (Ctrl+N)"),
     ("sessions", "toggle the session sidebar (F2)"),
+    ("trace", "show tool calls (optional limit)"),
     ("help", "list commands and skills"),
     ("quit", "save and quit (Ctrl+Q)"),
 ]
@@ -1058,11 +1059,26 @@ class SlingApp(App):
         elif name == "quit":
             prompt.value = ""
             await self.action_quit_cleanly()
+        elif name == "trace":
+            prompt.value = ""
+            tools = [entry for entry in self.session["events"] if entry["kind"] == "tool"]
+            if arguments.isdecimal() and len(arguments) <= 18 and int(arguments) > 0:
+                tools = tools[-int(arguments):]
+            rows = []
+            for entry in tools:
+                status = entry.get("status", "INTERRUPTED")
+                if status not in ("OK", "RUNNING", "INTERRUPTED"):
+                    status = f"Failed ({status})"
+                ms = entry.get("ms")
+                duration = f"  {ms}ms" if ms is not None else ""
+                rows.append(f"{entry['name']} · {status}{duration}")
+            await self.append_entry("notice", text="\n".join(rows) or
+                                    "No events recorded in this session yet.")
         elif name == "help":
             prompt.value = ""
             await self.append_entry("notice", text=(
-                "Commands: /model /new /sessions /help /quit · "
-                "Skills: /<skill-name> [arguments] (e.g. /review src)"))
+                "Commands: /model /new /sessions /trace [n] /help /quit\n"
+                "/resume: select a session with F2 · /skill: use /<skill-name> [arguments]"))
         elif name:
             # everything else is treated as a skill; unknown names fall through
             # to the agent turn, which surfaces a proper "not found" notice
