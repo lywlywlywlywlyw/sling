@@ -193,8 +193,11 @@ def test_bash_allow_list_is_platform_aware():
 
     class Args:
         command = "ls -la"
-    # regardless of platform, escaping the workspace must force a prompt
-    Args.command = "cat /etc/passwd"
+    # regardless of platform, escaping the workspace must force a prompt:
+    # home-dir and parent-traversal shapes hit Tier 2 on both platforms
+    # (a bare absolute path like /etc/passwd is NOT in the Tier 2 list and
+    # is legitimately allowed on POSIX via the `cat *` shape)
+    Args.command = "cat ~/secrets.txt"
     assert evaluate("run_bash", Args(), policy=policy, risky=True) == "ask"
     Args.command = "cat ../../secrets.txt"
     assert evaluate("run_bash", Args(), policy=policy, risky=True) == "ask"
