@@ -12,6 +12,7 @@ Evaluation is synchronous and side-effect free: execute_tool consults it
 before falling back to the interactive confirm callback.
 """
 import fnmatch
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,6 +32,16 @@ _BASH_ALLOW = (
     'dir *', 'type *', 'findstr *', 'git status', 'git log*', 'git diff*',
     'git show*', 'git branch*', 'where *', 'echo *', 'python -c *',
     'python --version', 'pip list', 'python -m pytest*',
+)
+# the same idea for POSIX shells: sling may run under bash/zsh when the
+# workspace or the user's shell is Unix-style, so the safe list must not
+# assume cmd.exe. Only appended on os.name == 'posix'.
+_BASH_ALLOW_POSIX = (
+    'ls *', 'cat *', 'head *', 'tail *', 'grep *', 'find *', 'pwd',
+    'wc *', 'which *', 'git status', 'git log*', 'git diff*',
+    'git show*', 'git branch*', 'echo *', 'python3 -c *',
+    'python3 --version', 'python --version', 'pip list', 'python3 -m pytest*',
+    'python -m pytest*',
 )
 # destructive or escape-shaped commands: refuse outright
 _BASH_DENY = (
@@ -56,6 +67,10 @@ DEFAULT_POLICIES: dict[str, ToolPolicy] = {
     'run_sandbox': ToolPolicy('ask'),
     'run_subagent': ToolPolicy('ask'),
 }
+if os.name == 'posix':
+    DEFAULT_POLICIES['run_bash'] = ToolPolicy('ask',
+                                              _BASH_ALLOW + _BASH_ALLOW_POSIX,
+                                              _BASH_DENY)
 UNKNOWN_TOOL_DEFAULT = 'ask'
 
 _PREVIEW_KEY = {'run_bash': 'command', 'run_sandbox': 'command',

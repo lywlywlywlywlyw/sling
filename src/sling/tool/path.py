@@ -34,5 +34,7 @@ def validate_write(file_path: Path, cfg = CONFIG) -> Path:
 
     if not real_path.is_relative_to(cfg.sandbox_dir):
         raise PermissionError(f'[Access denied]: the writing file is restricted in {cfg.sandbox_dir}, got {real_path}')
+    if is_denied(real_path, cfg = cfg):
+        raise PermissionError(f'[Access denied]: the writing file is denied, got {real_path}')
 
     return real_path

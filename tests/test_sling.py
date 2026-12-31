@@ -59,6 +59,147 @@ def test_dangerous_tools_flagged():
     assert risky == {"run_bash", "run_sandbox", "run_subagent"}
 
 
+def test_write_rejects_deny_listed_names(tmp_path, monkeypatch):
+    """validate_write must apply the same deny list as validate_read: the
+    agent must not be able to create or overwrite .env / key-like files."""
+    from sling.tool.box import WriteFileInput, write_file
+
+    monkeypatch.setenv("SLING_WORK_SPACE", str(tmp_path))
+    c = build_config()
+    # tool functions bind cfg = CONFIG as a default parameter value at
+    # import time, so rebinding the module global would not reach them:
+    # pass cfg=c explicitly
+    monkeypatch.setattr("sling.config.CONFIG", c, raising=False)
+    monkeypatch.setattr("sling.tool.box.CONFIG", c, raising=False)
+    monkeypatch.setattr("sling.tool.path.CONFIG", c, raising=False)
+
+    # denied names inside the writable sandbox/ directory
+    for name in (".env", "server.key", "id_rsa", "my-credentials.json"):
+        with pytest.raises(PermissionError, match=r"\[Access denied\]"):
+            write_file(WriteFileInput(file_path=f"sandbox/{name}", content="x"), cfg=c)
+    # deny names are still writable outside the deny patterns
+    ok = write_file(WriteFileInput(file_path="sandbox/normal.txt", content="x"), cfg=c)
+    assert ("Created" in ok) or ("Overwrote" in ok)
+    assert (tmp_path / "sandbox" / "normal.txt").read_text() == "x"
+
+
+def test_sandbox_command_omits_user_flag_without_getuid(monkeypatch):
+    """run_sandbox must not touch os.getuid on platforms that lack it
+    (Windows): the docker command is built without --user instead."""
+    from sling.tool import box as box_mod
+    from sling.tool.box import RunSandboxInput, run_sandbox
+
+    monkeypatch.setattr(box_mod.shutil, "which", lambda _: "docker")
+    saved = getattr(os, "getuid", None)
+    if saved is not None:
+        # simulate a platform without getuid (Windows)
+        monkeypatch.delattr(os, "getuid")
+    captured = {}
+
+    def fake_popen(command, **kwargs):
+        captured["command"] = command
+        raise KeyboardInterrupt  # stop right after the command is built
+
+    monkeypatch.setattr(box_mod.subprocess, "Popen", fake_popen)
+    with pytest.raises(KeyboardInterrupt):
+        run_sandbox(RunSandboxInput(command="echo hi"))
+    assert "--user" not in captured["command"]
+    if saved is not None:
+        monkeypatch.setattr(os, "getuid", saved, raising=False)
+
+
+def test_sandbox_command_keeps_user_flag_with_getuid(monkeypatch):
+    """On POSIX the --user flag must still be present."""
+    from sling.tool import box as box_mod
+    from sling.tool.box import RunSandboxInput, run_sandbox
+
+    monkeypatch.setattr(box_mod.shutil, "which", lambda _: "docker")
+    monkeypatch.setattr(os, "getuid", lambda: 1000, raising=False)
+    monkeypatch.setattr(os, "getgid", lambda: 1000, raising=False)
+    captured = {}
+
+    def fake_popen(command, **kwargs):
+        captured["command"] = command
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(box_mod.subprocess, "Popen", fake_popen)
+    with pytest.raises(KeyboardInterrupt):
+        run_sandbox(RunSandboxInput(command="echo hi"))
+    assert "--user" in captured["command"]
+    assert captured["command"][captured["command"].index("--user") + 1] == "1000:1000"
+
+
+def test_compact_failure_tells_the_model(cfg, capsys, monkeypatch):
+    """When compaction fails the model must be told in-band, not only the
+    console: the returned message list gains one notice and loses nothing."""
+    from sling import compact as compact_mod
+    from sling.compact import COMPACT
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("service unavailable")
+
+    monkeypatch.setattr(compact_mod, "retry_call", boom)
+    message = (
+        [{"role": "system", "content": "sys"},
+         {"role": "user", "content": "do a thing"},
+         {"role": "assistant", "content": "working"}]
+        + [{"role": "tool", "content": "result"} for _ in range(30)]
+        + [{"role": "user", "content": "continue"}]
+    )
+    out = COMPACT.compact_content(client=None, message=message, session_path=None, cfg=cfg)
+    # everything kept, one notice appended
+    assert out == message + [out[-1]]
+    assert len(out) == len(message) + 1
+    assert "[compact failed]" in out[-1]["content"]
+    # the console still reports the failure too
+    assert "compact failed" in capsys.readouterr().out
+
+
+def test_compact_success_leaves_no_failure_notice(cfg, capsys, monkeypatch):
+    """The happy path must not grow a [compact failed] notice."""
+    from sling import compact as compact_mod
+    from sling.compact import COMPACT
+
+    monkeypatch.setattr(compact_mod, "retry_call",
+                        lambda fn, cfg=None: fn())
+    monkeypatch.setattr(COMPACT, "_request_agent", lambda *a, **k: "summary of the old turns")
+    message = (
+        [{"role": "system", "content": "sys"},
+         {"role": "user", "content": "old task"},
+         {"role": "assistant", "content": "working"}]
+        + [{"role": "tool", "content": "result"} for _ in range(30)]
+        + [{"role": "user", "content": "continue"}]
+    )
+    out = COMPACT.compact_content(client=None, message=message, session_path=None, cfg=cfg)
+    assert not any("[compact failed]" in str(m.get("content", "")) for m in out)
+    # the summary replaces the old turns: system first, then the summary
+    assert out[0]["role"] == "system"
+    summary = next(m for m in out if "summary of the old turns" in str(m.get("content", "")))
+    assert summary["role"] == "assistant"
+
+
+def test_bash_allow_list_is_platform_aware():
+    """The bash allow list must contain POSIX shapes only on POSIX, and the
+    outside-cwd heuristics must stay in force on both."""
+    from sling.permissions import DEFAULT_POLICIES, evaluate
+
+    policy = DEFAULT_POLICIES["run_bash"]
+    if os.name == "posix":
+        assert any(p.startswith("ls") for p in policy.allow_patterns)
+        assert any(p.startswith("cat") for p in policy.allow_patterns)
+    else:
+        assert not any(p.startswith("ls *") for p in policy.allow_patterns)
+        assert any(p.startswith("dir") for p in policy.allow_patterns)
+
+    class Args:
+        command = "ls -la"
+    # regardless of platform, escaping the workspace must force a prompt
+    Args.command = "cat /etc/passwd"
+    assert evaluate("run_bash", Args(), policy=policy, risky=True) == "ask"
+    Args.command = "cat ../../secrets.txt"
+    assert evaluate("run_bash", Args(), policy=policy, risky=True) == "ask"
+
+
 def test_role_accumulation_repaired(cfg):
     """Regression: AMD's streaming API emits `role` per chunk and the OpenAI
     SDK accumulates it into 'assistantassistant...'. agent.py normalizes the

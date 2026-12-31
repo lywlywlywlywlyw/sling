@@ -115,6 +115,16 @@ Be concise. Omit reasoning steps and intermediate attempts. Keep conclusions.
             message_new = self._compact_text(cut, response, message, cfg = cfg)
         except Exception as e:
             print(C.err(f'[compact content]: compact failed: {type(e).__name__}: {e}, skip this round'))
+            # the context is over the limit and compaction did not happen:
+            # tell the model, or it keeps producing long turns on a full window
+            message = list(message)
+            message.append({'role': 'user', 'content': (
+                '[compact failed]: the conversation is over the context limit and '
+                'compaction failed this round. Keep the next responses short, avoid '
+                're-reading large files, and finish the current task soon. The next '
+                'attempt to compact happens automatically.' if cfg.ui == 'zh' else
+                '[compact failed]: 会话已超出上下文上限且本轮压缩失败。接下来的回复请简短，'
+                '避免重读大文件，尽快收尾当前任务。下一轮会自动重试压缩。')})
             return message
         end = time.time() -start
         print(C.ok(f'[compact content]: compact done -- {end:.1f}s'))

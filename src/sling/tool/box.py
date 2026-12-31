@@ -561,6 +561,12 @@ def run_sandbox(inp: RunSandboxInput, cfg = CONFIG) -> str:
     if ',' in str(workspace):
         raise ValueError('Docker sandbox paths cannot contain commas')
     name = 'sling-' + uuid.uuid4().hex
+    # os.getuid/gid do not exist on Windows; Docker Desktop maps the bind
+    # mount to the host user there, so the flag is simply omitted
+    if hasattr(os, 'getuid'):
+        user_args = ['--user', f'{os.getuid()}:{os.getgid()}']
+    else:
+        user_args = []
     runner = (
         'import subprocess,sys\n'
         'try:\n'
@@ -575,7 +581,7 @@ def run_sandbox(inp: RunSandboxInput, cfg = CONFIG) -> str:
         '--label', 'sling.sandbox=true', '--network=none', '--read-only',
         '--cap-drop=ALL', '--security-opt=no-new-privileges', '--pids-limit=64',
         '--memory=256m', '--memory-swap=256m', '--cpus=1', '--log-driver=none',
-        '--ulimit', 'fsize=16777216:16777216', '--user', f'{os.getuid()}:{os.getgid()}',
+        '--ulimit', 'fsize=16777216:16777216', *user_args,
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=64m,mode=1777',
         '--mount', f'type=bind,src={workspace},dst=/workspace', '--workdir', '/workspace',
         '--env', 'HOME=/tmp', '--env', 'PYTHONDONTWRITEBYTECODE=1',
