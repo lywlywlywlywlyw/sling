@@ -75,7 +75,8 @@ def _render_lines(val_path: Path, offset: int|None, limit: int|None, cfg = CONFI
     body = '\n'.join(out)
     reach_end = (last >= total)
     if not reach_end:
-        body += f'\n\n{MORE}{start+1}-{last} of {total}, use offset {last + 1} to continue]'
+        next_limit = limit if limit else len(out)
+        body += f'\n\n{MORE}{start+1}-{last} of {total}, use offset={last + 1}, limit={next_limit} to continue]'
 
     return body, reach_end
         
