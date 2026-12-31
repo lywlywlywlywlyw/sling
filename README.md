@@ -144,6 +144,38 @@ summary and `--telemetry-out` JSON for eval scripts.
 endpoint). Run `uv run --locked sling --help` for `--task`, `--model`,
 `--provider`, and `--ui`.
 
+### Environment variables
+
+All variables below match `src/sling/config.py` and `src/sling/main.py`:
+
+| Variable | What it does | Example |
+| --- | --- | --- |
+| `SLING_API_KEY` | API key (highest priority, overrides provider key env and stored login) | `sk-...` |
+| `SLING_API_KEY_ENV` | Name of the fallback env var to read the API key from | `OPENAI_API_KEY` |
+| `SLING_PROVIDER` | Provider backend (`deepseek` or `openai`) | `openai` |
+| `SLING_BASE_URL` | Base URL for the provider API (`OPENAI_BASE_URL` is used as fallback for `openai`) | `https://api.openai.com/v1` |
+| `SLING_MODEL` | Main model ID (also overrides sub-model unless `SLING_SUB_MODEL` is set) | `GLM-5.3-Flash` |
+| `SLING_SUB_MODEL` | Model ID for sub-agents / compaction | `deepseek-v4-flash` |
+| `SLING_REASONING_EFFORT` | Reasoning effort sent to OpenAI-compatible models | `medium` |
+| `SLING_WORK_SPACE` | Workspace root directory (defaults to current working directory) | `/path/to/repo` |
+| `SLING_UI` | Interface language for prompts (`en` or `zh`) | `zh` |
+| `SLING_PROFILE` | Set to `bench` to enable unattended benchmark profile overrides | `bench` |
+| `SLING_NO_COLOR` | Disable ANSI colors when present (any value) | `1` |
+| `NO_COLOR` | Standard opt-out to disable ANSI colors when present (any value) | `1` |
+| `FORCE_COLOR` | Force ANSI colors on even when stdout is piped | `1` |
+| `SLING_MAX_TOKENS_MAIN` | Override max output tokens for the main agent (positive integer) | `8192` |
+| `SLING_MAX_TOKENS_SUB` | Override max output tokens for sub-agents (positive integer) | `4096` |
+| `SLING_COMPACT_LIMIT` | Override token threshold that triggers context compaction (positive integer) | `64000` |
+| `SLING_SESSIONS_DIR` | Directory where session JSON files are stored | `~/.sling/sessions` |
+| `SLING_WALL_BUDGET` | Wall-clock time budget in seconds for the `bench` profile (default `1400.0`) | `600` |
+| `SLING_TUI_PYTHON` | Python interpreter used by the TUI to spawn its worker process | `/path/to/python` |
+
+Run a single task with `SLING_MODEL` set:
+
+```sh
+SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "Summarize README.md"
+```
+
 ### TUI keys
 
 | Key | Action |

@@ -123,6 +123,38 @@ key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling stat
 `SLING_PROVIDER` 是 `deepseek`（默认）或 `openai`（任何 OpenAI 兼容端点）。
 运行 `uv run --locked sling --help` 查看 `--task`、`--model`、`--provider` 和 `--ui`。
 
+### 环境变量
+
+以下变量均与 `src/sling/config.py` 和 `src/sling/main.py` 保持一致：
+
+| 变量名 | 作用 | 示例值 |
+| --- | --- | --- |
+| `SLING_API_KEY` | API 密钥（优先级最高，覆盖供应商密钥变量和本地登录配置） | `sk-...` |
+| `SLING_API_KEY_ENV` | 回退读取 API 密钥的环境变量名 | `OPENAI_API_KEY` |
+| `SLING_PROVIDER` | 供应商后端（`deepseek` 或 `openai`） | `openai` |
+| `SLING_BASE_URL` | 供应商 API 基础 URL（`openai` 模式下会回退到 `OPENAI_BASE_URL`） | `https://api.openai.com/v1` |
+| `SLING_MODEL` | 主模型 ID（未设置 `SLING_SUB_MODEL` 时也会同步覆盖子模型） | `GLM-5.3-Flash` |
+| `SLING_SUB_MODEL` | 子代理与上下文压缩使用的模型 ID | `deepseek-v4-flash` |
+| `SLING_REASONING_EFFORT` | 传递给 OpenAI 兼容模型的推理强度 | `medium` |
+| `SLING_WORK_SPACE` | 工作区根目录（默认为当前工作目录） | `/path/to/repo` |
+| `SLING_UI` | 提示界面语言（`en` 或 `zh`） | `zh` |
+| `SLING_PROFILE` | 设为 `bench` 时启用无人值守评测配置覆盖 | `bench` |
+| `SLING_NO_COLOR` | 只要设置即禁用 ANSI 颜色（任意值） | `1` |
+| `NO_COLOR` | 通用禁用 ANSI 颜色变量，只要设置即生效（任意值） | `1` |
+| `FORCE_COLOR` | 即使输出被管道重定向也强制启用 ANSI 颜色 | `1` |
+| `SLING_MAX_TOKENS_MAIN` | 覆盖主代理最大输出 token 数（正整数） | `8192` |
+| `SLING_MAX_TOKENS_SUB` | 覆盖子代理最大输出 token 数（正整数） | `4096` |
+| `SLING_COMPACT_LIMIT` | 覆盖触发上下文压缩的 token 阈值（正整数） | `64000` |
+| `SLING_SESSIONS_DIR` | 会话 JSON 文件的存储目录 | `~/.sling/sessions` |
+| `SLING_WALL_BUDGET` | `bench` 配置的墙钟时间预算（秒，默认 `1400.0`） | `600` |
+| `SLING_TUI_PYTHON` | TUI 启动 worker 进程时使用的 Python 解释器路径 | `/path/to/python` |
+
+设置 `SLING_MODEL` 运行单次任务示例：
+
+```sh
+SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "总结 README.md"
+```
+
 ### TUI 快捷键
 
 | 按键 | 动作 |
