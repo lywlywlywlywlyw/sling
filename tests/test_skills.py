@@ -93,3 +93,87 @@ def test_agent_slash_skill_runs_turn(workspace, capsys):
     # unknown name is a local error, not a crash
     assert a._handle_slash("/skill nosuch", client=None, cfg=cfg) is True
     assert "no skill named" in capsys.readouterr().out
+
+
+class _Fn:
+    def __init__(self, name, arguments="{}"):
+        self.name = name
+        self.arguments = arguments
+
+
+class _Call:
+    def __init__(self, name, arguments="{}"):
+        self.id = "c1"
+        self.function = _Fn(name, arguments)
+
+
+def _skill_file(tmp, name, body, allowed=None):
+    local = tmp / ".sling" / "skills"
+    local.mkdir(parents=True, exist_ok=True)
+    front = f"---\nname: {name}\ndescription: test\n"
+    if allowed is not None:
+        front += "allowed_tools:\n" + "".join(f"  - {tool}\n" for tool in allowed)
+    front += f"---\n{body}\n"
+    (local / f"{name}.md").write_text(front, encoding="utf-8")
+
+
+def _capture_skill_executor(workspace, monkeypatch, command):
+    """Run /skill up to the turn and return the executor the handler built."""
+    from dataclasses import replace
+
+    from sling.agent import Result
+    from sling.tool.tag import OUTCOME
+
+    tmp, cfg = workspace
+    cfg = replace(cfg, session_path=str(tmp / "session.json"))
+    monkeypatch.setattr("sling.agent.CONFIG", cfg, raising=False)
+    captured = {}
+
+    def fake_run(self, client, executer, cfg=None):
+        captured["ex"] = executer
+        return Result(OUTCOME.COMPLETED, 0, 0, 0, {}, {}, 0, 0, 0, 0.0)
+
+    monkeypatch.setattr(SlingAgent, "_run_turn", fake_run)
+    agent = SlingAgent(TOOLS, cfg=cfg)
+    assert agent._handle_slash(command, client=object(), cfg=cfg) is True
+    return captured["ex"], cfg
+
+
+def test_skill_allowed_tools_are_enforced(workspace, monkeypatch):
+    """A skill that lists read_file and grep_file must not run anything else,
+    and the model must see a one-line whitelist error."""
+    tmp, _ = workspace
+    _skill_file(tmp, "ro", "BODY $ARGUMENTS", ["read_file", "grep_file"])
+    ex, cfg = _capture_skill_executor(workspace, monkeypatch, "/skill ro src")
+    blocked = ex.execute_tool(
+        _Call("run_bash", '{"command": "pwd"}'), cfg=cfg)
+    assert not blocked.ok
+    assert blocked.tag == "denied"
+    assert blocked.content == "[denied]: skill 'ro' only allows: read_file, grep_file"
+    assert "\n" not in blocked.content
+    allowed = ex.execute_tool(
+        _Call("read_file", '{"file_path": "missing-for-whitelist.txt"}'), cfg=cfg)
+    assert allowed.tag != "denied"
+    assert "run_bash" not in ex.regis and "write_file" not in ex.regis
+
+
+def test_empty_allowed_tools_keeps_full_registry(workspace, monkeypatch):
+    """No allowed_tools frontmatter (and an empty list) means every tool."""
+    tmp, _ = workspace
+    _skill_file(tmp, "open", "BODY $ARGUMENTS", None)
+    ex, _cfg = _capture_skill_executor(workspace, monkeypatch, "/skill open src")
+    assert set(ex.regis) == {t.name for t in TOOLS}
+
+    _skill_file(tmp, "open", "BODY $ARGUMENTS", [])
+    ex_empty, _cfg = _capture_skill_executor(workspace, monkeypatch, "/skill open src")
+    assert set(ex_empty.regis) == {t.name for t in TOOLS}
+
+
+def test_unknown_allowed_tool_names_are_ignored(workspace, monkeypatch):
+    tmp, _ = workspace
+    _skill_file(tmp, "ro", "BODY $ARGUMENTS", ["read_file", "not_a_tool"])
+    ex, cfg = _capture_skill_executor(workspace, monkeypatch, "/skill ro src")
+    assert set(ex.regis) == {"read_file"}
+    blocked = ex.execute_tool(_Call("grep_file", "{}"), cfg=cfg)
+    assert blocked.tag == "denied"
+    assert "read_file" in blocked.content and "not_a_tool" in blocked.content

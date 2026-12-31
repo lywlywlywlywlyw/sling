@@ -153,6 +153,53 @@ def test_unknown_command_shows_notice_and_stays_idle():
     _run(body)
 
 
+def test_skill_run_forwards_allowed_tools_to_the_worker():
+    """The TUI skill turn must hand the skill whitelist to the worker."""
+    async def body(app, pilot):
+        seen = {}
+
+        async def fake_agent(self, _prompt_text):
+            seen["allowed_tools"] = getattr(self, "_turn_allowed_tools", None)
+            seen["skill_name"] = getattr(self, "_turn_skill_name", None)
+
+        import sling.tui as tui_mod
+        monkey_run = tui_mod.SlingApp.run_agent
+        tui_mod.SlingApp.run_agent = fake_agent
+        try:
+            prompt = _prompt(app)
+            prompt.value = "/review README.md"
+            await pilot.press("enter")
+            await pilot.pause(0.3)
+            assert seen["skill_name"] == "review"
+            assert seen["allowed_tools"] == ["read_file", "glob_file", "grep_file"]
+        finally:
+            tui_mod.SlingApp.run_agent = monkey_run
+    _run(body)
+
+
+def test_tui_worker_executor_enforces_skill_whitelist():
+    """The worker builds its ToolExecution from the skill payload."""
+    from sling.tool.box import TOOLS
+    from sling.tui import executor_for_turn
+
+    regis = {t.name: t for t in TOOLS}
+    restricted = executor_for_turn(regis, lambda *a, **k: True, {
+        "allowed_tools": ["read_file", "grep_file"],
+        "skill_name": "review",
+    })
+    assert set(restricted.regis) == {"read_file", "grep_file"}
+    blocked = restricted.execute_tool(type("C", (), {
+        "function": type("F", (), {"name": "run_bash", "arguments": "{}"})()
+    })())
+    assert not blocked.ok
+    assert blocked.content == "[denied]: skill 'review' only allows: read_file, grep_file"
+
+    full = executor_for_turn(regis, lambda *a, **k: True, {})
+    assert set(full.regis) == set(regis)
+    empty = executor_for_turn(regis, lambda *a, **k: True, {"allowed_tools": []})
+    assert set(empty.regis) == set(regis)
+
+
 def test_skill_run_titles_session_with_invocation_not_template():
     """Regression: running /review used to leak the skill template's first 64
     chars into the session title; it must record '/review <args>' instead."""

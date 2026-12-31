@@ -514,7 +514,13 @@ class SlingAgent:
             prompt = skills_mod.render_skill(skill, skill_args.strip())
             print(C.dim(f'[skill]: {skill.name}'))
             self.message.append({'role': 'user', 'content': prompt})
-            executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
+            # empty allowed_tools keeps the full registry; a declared list
+            # is the only set of tools this skill turn may call
+            executer = ToolExecution(
+                self.regis, _ask_human, cfg = cfg,
+                allowed_tools = skill.allowed_tools or None,
+                skill_name = skill.name,
+            )
             executer.always_allow = set(self.session_always_allow)
             executer.session_always_allow = self.session_always_allow
             result = self._run_turn(client, executer, cfg = cfg)
