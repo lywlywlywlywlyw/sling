@@ -37,6 +37,23 @@ def test_nine_tools_registered():
             "run_bash", "run_sandbox", "run_todo", "run_subagent"} == names
 
 
+def test_grep_invalid_regex_returns_one_readable_error():
+    from sling.tool.box import ToolExecution
+
+    executor = ToolExecution({t.name: t for t in TOOLS}, confirm=None)
+    call = MagicMock()
+    call.function.name = "grep_file"
+    call.function.arguments = '{"pattern": "([a-"}'
+    result = executor.execute_tool(call)
+
+    assert not result.ok
+    assert result.tag == "invalid_args"
+    assert len(result.content.splitlines()) == 1
+    assert "invalid regex" in result.content
+    assert "unterminated character set" in result.content
+    assert "re.escape" in result.content
+
+
 def test_dangerous_tools_flagged():
     risky = {t.name for t in TOOLS if t.risky}
     assert risky == {"run_bash", "run_sandbox", "run_subagent"}

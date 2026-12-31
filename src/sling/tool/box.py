@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Callable, Annotated
-from pydantic import BaseModel, Field, ConfigDict, ValidationError, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, Field, ConfigDict, ValidationError, StringConstraints, model_validator
 from enum import Enum
 from openai import OpenAI
 
@@ -317,6 +317,9 @@ class ToolExecution:
         except Exception as e:
             return ToolItem(f'[{TAG.EXECUTE_FAILED}]: the tool execute failed: {type(e).__name__}: {e}', False, f'{TAG.EXECUTE_FAILED}:{type(e).__name__}')
 
+        if isinstance(result, ToolItem):
+            return result
+
         raw = result if isinstance(result, str) else json.dumps(result)
         raw = self._record(tool_call.function.name, args, raw, cfg = cfg)
         return ToolItem(raw, True, TAG.SUCCESS)
@@ -367,20 +370,15 @@ class GrepFileInput(BaseModel):
     path: str = Field('.', description = 'the path which you want to grep')
     glob: str|None = Field(None, description = 'the targeted type of file which you want to grep')
 
-    @field_validator('pattern')
-    @classmethod
-    def test_regex(cls, valid: Nonblank) -> Nonblank:
-        try:
-            re.compile(valid)
-        except re.error as e:
-            raise ValueError(f'[re error]: invalid regex: {e}')
-        return valid
-
-def grep_file(inp: GrepFileInput, cfg = CONFIG) -> str:
+def grep_file(inp: GrepFileInput, cfg = CONFIG) -> str | ToolItem:
     val_path = validate_read(Path(inp.path), cfg = cfg)
     hits = []
     truncated = False
-    regex = re.compile(inp.pattern)
+    try:
+        regex = re.compile(inp.pattern)
+    except re.error as e:
+        message = f'[{TAG.INVALID_ARGS}]: invalid regex: {e}. For a literal search, escape the pattern with re.escape().'
+        return ToolItem(message, False, TAG.INVALID_ARGS)
     if val_path.is_file():
         target = [val_path]
     else:
