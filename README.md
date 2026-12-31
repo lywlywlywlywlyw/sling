@@ -1,15 +1,15 @@
-<div align="center">
+﻿<div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
     <img src="assets/logo-light.svg" alt="Sling" width="420">
   </picture>
-  <p>A small, complete coding agent in ~1,700 lines of Python.</p>
+  <p>A small, complete coding agent in ~1,700 lines of Python. (bot check)</p>
   <p>
-    <a href="README.zh-CN.md">中文说明</a>
-    · <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
-    · <a href="#safety-model">Safety model</a>
-    · <a href="#writing-a-tool">Write a tool</a>
+    <a href="README.zh-CN.md">涓枃璇存槑</a>
+    路 <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
+    路 <a href="#safety-model">Safety model</a>
+    路 <a href="#writing-a-tool">Write a tool</a>
   </p>
 </div>
 
@@ -18,29 +18,29 @@
 ## Overview
 
 Sling is a coding agent you can read end to end. One agent loop, nine tools,
-one file per subsystem — no framework layers between you and the request.
+one file per subsystem 鈥?no framework layers between you and the request.
 
 It sits between [mini-agent](https://github.com/lywlywlywlywlyw/mini-agent)
 (352 lines, the teaching version) and a full harness: real enough to use
 daily, small enough to understand completely.
 
-- **Pydantic tools** — typed inputs, generated JSON Schema, validation before
+- **Pydantic tools** 鈥?typed inputs, generated JSON Schema, validation before
   execution.
-- **Reliable transport** — streaming responses, exponential-backoff retries,
+- **Reliable transport** 鈥?streaming responses, exponential-backoff retries,
   token-level context compaction.
-- **Session memory** — resume a conversation from where you left off.
-- **Two entry points** — a plain REPL and a single-file
+- **Session memory** 鈥?resume a conversation from where you left off.
+- **Two entry points** 鈥?a plain REPL and a single-file
   [TUI](src/sling/tui.py) with model switching.
-- **Any OpenAI-compatible endpoint** — DeepSeek, AMD Radeon Cloud, or anything
+- **Any OpenAI-compatible endpoint** 鈥?DeepSeek, AMD Radeon Cloud, or anything
   else with four lines of configuration.
 
 ## Context compaction
 
 Long sessions don't die at the context window. When prompt tokens cross
 `compact_limit` (default 64k, configurable), a summarizing sub-agent
-compresses the whole history into a fixed six-section handoff — original
+compresses the whole history into a fixed six-section handoff 鈥?original
 goal, completed steps, key constraints and discoveries, current file state,
-remaining TODOs, critical data — and the same agent continues from that
+remaining TODOs, critical data 鈥?and the same agent continues from that
 summary alone. The design goal: another instance could pick the task up
 from the handoff without losing the thread, which is what makes unattended
 long tasks viable.
@@ -67,7 +67,7 @@ uv run --locked sling-tui    # TUI
 ```
 
 > **Why the long command for the TUI?** The scripts are installed inside the
-> project's `.venv`, which is not on your `PATH` — so typing `sling-tui`
+> project's `.venv`, which is not on your `PATH` 鈥?so typing `sling-tui`
 > directly fails with "not recognized as a cmdlet/program" (PowerShell) or
 > "not recognized as an internal or external command" (cmd). `uv run` runs
 > the command inside that venv for you, which is why every launch command in
@@ -200,7 +200,7 @@ input-schema details.
 ## Learn more
 
 The [10-chapter practical guide](https://lywlywlywlywlyw.github.io/blog/sling-guide/)
-walks one running example — a mini travel assistant — through every face of
+walks one running example 鈥?a mini travel assistant 鈥?through every face of
 sling: the agent loop, the four permission tiers, context compaction, sessions
 and credentials, six-section handover summaries, sub-agents, skills, the bench
 profile, sandbox boundaries, and endpoint/credential/retry infrastructure.
