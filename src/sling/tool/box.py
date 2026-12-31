@@ -690,12 +690,15 @@ completed the task by giving the summary and analyzing report
     )
     executer = ToolExecution(regis, _for_sub, cfg = cfg)
     for turn in range(cfg.max_turns_sub):
-        response = retry_call(lambda: client.chat.completions.create(
-            **cfg.request_options(sub=True),
-            messages = cfg.request_messages(sub_message),
-            tools = tool_list,
-            stream = False
-        ), cfg = cfg)
+        try:
+            response = retry_call(lambda: client.chat.completions.create(
+                **cfg.request_options(sub=True),
+                messages = cfg.request_messages(sub_message),
+                tools = tool_list,
+                stream = False
+            ), cfg = cfg)
+        except Exception as exc:
+            return f'[subagent error]: {type(exc).__name__}: {exc}'
         message = response.choices[0].message
         if message.tool_calls:
             d = message.model_dump(exclude_none = True)

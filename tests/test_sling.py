@@ -18,6 +18,7 @@ os.environ["SLING_BASE_URL"] = "https://api.deepseek.com"
 os.environ["SLING_MODEL"] = "deepseek-v4-flash"
 
 from sling.config import build_config, rebind_config  # noqa: E402
+from sling.tool import box  # noqa: E402
 from sling.tool.box import TOOLS  # noqa: E402
 
 
@@ -40,6 +41,22 @@ def test_nine_tools_registered():
 def test_dangerous_tools_flagged():
     risky = {t.name for t in TOOLS if t.risky}
     assert risky == {"run_bash", "run_sandbox", "run_subagent"}
+
+
+def test_run_subagent_returns_readable_model_error(cfg, monkeypatch):
+    monkeypatch.setattr(box, "OpenAI", lambda **kwargs: object())
+
+    def fail_request(*args, **kwargs):
+        raise RuntimeError("service unavailable")
+
+    monkeypatch.setattr(box, "retry_call", fail_request)
+    result = box.run_subagent(box.RunSubAgentInput(
+        task_description="inspect a file",
+        prompt="Find the requested file",
+        agent_type=box.AgentType.explore_agent,
+    ), cfg=cfg)
+
+    assert result == "[subagent error]: RuntimeError: service unavailable"
 
 
 def test_role_accumulation_repaired(cfg):
