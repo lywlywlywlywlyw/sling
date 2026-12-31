@@ -37,6 +37,31 @@ def test_nine_tools_registered():
             "run_bash", "run_sandbox", "run_todo", "run_subagent"} == names
 
 
+def test_todo_requires_explicit_clear(monkeypatch):
+    from sling.tool.box import TODO, RunTodoInput, TodoItem, ToolExecution, run_todo
+
+    item = TodoItem(content="Review", activeForm="Reviewing", status="pending")
+    monkeypatch.setattr(TODO, "items", [item])
+    error = run_todo(RunTodoInput.model_construct(items=[]))
+    assert TODO.items == [item]
+    assert len(error.splitlines()) == 1
+    assert "clear" in error
+
+    executor = ToolExecution({t.name: t for t in TOOLS}, confirm=None)
+    call = MagicMock()
+    call.function.name = "run_todo"
+    for arguments in ('{}', '{"items":[]}', '{"clear":"true"}'):
+        call.function.arguments = arguments
+        result = executor.execute_tool(call)
+        assert not result.ok
+        assert len(result.content.splitlines()) == 1
+        assert TODO.items == [item]
+
+    call.function.arguments = '{"clear":true}'
+    assert executor.execute_tool(call).ok
+    assert TODO.items == []
+
+
 def test_grep_invalid_regex_returns_one_readable_error():
     from sling.tool.box import ToolExecution
 
