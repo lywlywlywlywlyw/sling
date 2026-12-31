@@ -144,6 +144,33 @@ summary and `--telemetry-out` JSON for eval scripts.
 endpoint). Run `uv run --locked sling --help` for `--task`, `--model`,
 `--provider`, and `--ui`.
 
+### Exit codes
+
+A `--task` run exits with a code that matches how the run ended, so a
+script can tell whether it worked without reading the output:
+
+| Code | Outcome | Meaning |
+| --- | --- | --- |
+| `0` | `completed` | The task finished. |
+| `1` | `error` | The run failed with an error. |
+| `3` | `exhausted` | The agent ran out of turns before finishing. |
+| `4` | `timeout` | The run hit its wall-clock time budget. |
+| `130` | `interrupted` | The run was interrupted with Ctrl+C. |
+
+Only `completed` exits with `0`, so chaining works as expected in bash:
+
+```sh
+uv run --locked sling --task "fix the failing test" && next-command
+echo $?   # the exit code of the sling run itself, if you need it
+```
+
+Windows PowerShell 5.1 has no `&&`, so check `$LASTEXITCODE` instead:
+
+```powershell
+uv run --locked sling --task "fix the failing test"
+if ($LASTEXITCODE -eq 0) { next-command }
+```
+
 ### TUI keys
 
 | Key | Action |
