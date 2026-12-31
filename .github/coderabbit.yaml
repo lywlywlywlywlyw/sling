@@ -1,0 +1,19 @@
+# CodeRabbit configuration for sling
+# Free for public repos. Docs: https://docs.coderabbit.ai/reference/configuration
+reviews:
+  # keep the first round focused; no auto-replies on every commit
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    # review every PR including ones from forks (our contributors all fork)
+    drafts: false
+  path_filters:
+    # docs-only and asset-only changes still get a summary, but no line comments
+    - "!**/*.gif"
+    - "!**/*.png"
+    - "!**/*.svg"
+    - "!**/*.mp4"
+chat:
+  auto_reply: true
