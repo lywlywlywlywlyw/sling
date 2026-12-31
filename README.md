@@ -96,6 +96,37 @@ SLING_API_KEY=your-key
 Key precedence: real environment variables > `sling login` credentials >
 `.env`. `sling status` reports the source currently in effect.
 
+### Environment variables
+
+Every variable sling reads (from `src/sling/config.py`), also settable in a
+`.env` file at the project root:
+
+| Variable | What it does | Example |
+| --- | --- | --- |
+| `SLING_WORK_SPACE` | Workspace directory (default: current directory) | `/path/to/project` |
+| `SLING_PROVIDER` | `deepseek` (default) or `openai` (any OpenAI-compatible endpoint); `--provider` overrides it | `openai` |
+| `SLING_MODEL` | Main model, and sub-agent model unless overridden; `--model` overrides it | `GLM-5.3-Flash` |
+| `SLING_SUB_MODEL` | Sub-agent model (same provider as the main model) | `deepseek-v4-flash` |
+| `SLING_API_KEY` | API key; takes precedence over the provider key below | `sk-...` |
+| `SLING_API_KEY_ENV` | Name of the variable holding the provider key (default: `DEEPSEEK_API_KEY` or `OPENAI_API_KEY`, by provider) | `MY_PROVIDER_KEY` |
+| `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` | Provider API key, used when `SLING_API_KEY` is unset | `sk-...` |
+| `SLING_BASE_URL` | API endpoint base URL | `https://your-endpoint/v1` |
+| `OPENAI_BASE_URL` | Endpoint for the `openai` provider when `SLING_BASE_URL` is unset | `https://api.openai.com/v1` |
+| `SLING_REASONING_EFFORT` | Reasoning effort (`openai` provider) | `medium` |
+| `SLING_UI` | Interface language, `en` (default) or `zh`; `--ui` overrides it | `zh` |
+| `SLING_PROFILE` | Set to `bench` for the unattended-evaluation profile (see Safety model) | `bench` |
+| `SLING_MAX_TOKENS_MAIN` | Max output tokens for the main agent (positive integer) | `100000` |
+| `SLING_MAX_TOKENS_SUB` | Max output tokens for sub-agents (positive integer) | `50000` |
+| `SLING_COMPACT_LIMIT` | Prompt-token threshold that triggers context compaction (positive integer) | `64000` |
+| `SLING_NO_COLOR` / `NO_COLOR` | Disable ANSI colors (any value); same as `--no-color` | `1` |
+| `FORCE_COLOR` | Force ANSI colors even when piped; same as `--color` | `1` |
+
+For example, run one task with a different model without opening the REPL:
+
+```sh
+SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "summarize this repo"
+```
+
 A real REPL session (live GLM call, `/help`, streamed answer with
 token accounting):
 
