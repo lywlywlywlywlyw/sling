@@ -54,6 +54,19 @@ def test_grep_invalid_regex_returns_one_readable_error():
     assert "re.escape" in result.content
 
 
+def test_subagent_model_failure_returns_one_readable_error(cfg):
+    from sling.tool.box import RunSubAgentInput, run_subagent
+
+    inp = RunSubAgentInput(agent_type="explore_agent", task_description="Search", prompt="Find files")
+    with patch("sling.tool.box.OpenAI") as client:
+        client.return_value.chat.completions.create.side_effect = RuntimeError(
+            "request failed\nmodel unavailable"
+        )
+        result = run_subagent(inp, cfg=cfg)
+
+    assert result == "[subagent error]: RuntimeError: request failed model unavailable"
+
+
 def test_dangerous_tools_flagged():
     risky = {t.name for t in TOOLS if t.risky}
     assert risky == {"run_bash", "run_sandbox", "run_subagent"}
