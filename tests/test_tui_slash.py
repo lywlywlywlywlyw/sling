@@ -29,10 +29,10 @@ from sling.tui import PromptInput, SlingApp, SlashCompleteWidget  # noqa: E402
 pytest.importorskip("textual")
 
 
-def _run(coro):
+def _run(coro, sessions_dir=None):
     """Run a coroutine that drives SlingApp headlessly through the pilot."""
     async def runner():
-        app = SlingApp(sessions_dir=Path(__import__("tempfile").gettempdir()) / "sling-tui-tests")
+        app = SlingApp(sessions_dir=sessions_dir or Path(__import__("tempfile").gettempdir()) / "sling-tui-tests")
         async with app.run_test(size=(120, 40)) as pilot:
             await coro(app, pilot)
     return asyncio.run(runner())
@@ -221,4 +221,40 @@ def test_skill_run_titles_session_with_invocation_not_template():
             tui_mod.SlingApp.run_agent = monkey_run
             if app.runner:
                 app.runner.cancel()
+    _run(body)
+
+
+def test_trace_replays_recent_tools(tmp_path):
+    async def body(app, pilot):
+        prompt = _prompt(app)
+        await app.run_slash_command("/trace", prompt)
+        assert "No events" in app.session["events"][-1]["text"]
+        for i in range(6):
+            await app.handle_event(dict(kind="tool_start", id=str(i), name=f"tool{i}", arguments="{}"))
+            await app.handle_event(dict(kind="tool_end", id=str(i), ok=i != 5,
+                                        tag="error", content="", ms=i))
+        await app.run_slash_command("/trace 5", prompt)
+        rows = app.session["events"][-1]["text"].splitlines()
+        assert len(rows) == 5
+        assert "tool1" in rows[0] and "OK" in rows[0] and "1ms" in rows[0]
+        assert "tool5" in rows[-1] and "Failed" in rows[-1] and "5ms" in rows[-1]
+        assert not app.busy
+    _run(body, tmp_path)
+
+
+def test_help_matches_repl(tmp_path, monkeypatch, capsys):
+    import re
+    from sling.agent import SlingAgent
+    from sling.config import build_config
+    from sling.tool.box import TOOLS
+
+    monkeypatch.setenv("SLING_WORK_SPACE", str(tmp_path))
+    cfg = build_config()
+    SlingAgent(TOOLS, cfg=cfg)._handle_slash("/help", client=None, cfg=cfg)
+    commands = set(re.findall(r"(?<!\w)/[a-z]+", capsys.readouterr().out))
+
+    async def body(app, pilot):
+        await app.run_slash_command("/help", _prompt(app))
+        notice = app.session["events"][-1]["text"]
+        assert set(re.findall(r"(?<!\w)/[a-z]+", notice)) == commands
     _run(body)
