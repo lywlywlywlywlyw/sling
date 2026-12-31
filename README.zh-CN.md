@@ -80,6 +80,37 @@ SLING_API_KEY=your-key
 
 key 优先级：真实环境变量 > `sling login` 凭证 > `.env`。`sling status` 显示当前生效的来源。
 
+### 环境变量
+
+sling 读取的全部环境变量（来自 `src/sling/config.py`），也可以写在项目根目录的
+`.env` 文件里：
+
+| 变量 | 作用 | 示例 |
+| --- | --- | --- |
+| `SLING_WORK_SPACE` | 工作区目录（默认：当前目录） | `/path/to/project` |
+| `SLING_PROVIDER` | `deepseek`（默认）或 `openai`（任何 OpenAI 兼容端点）；`--provider` 可覆盖 | `openai` |
+| `SLING_MODEL` | 主模型，未单独设置时子代理也用它；`--model` 可覆盖 | `GLM-5.3-Flash` |
+| `SLING_SUB_MODEL` | 子代理模型（须与主模型同一 provider） | `deepseek-v4-flash` |
+| `SLING_API_KEY` | API key；优先于下面的 provider key | `sk-...` |
+| `SLING_API_KEY_ENV` | 存放 provider key 的变量名（默认按 provider 为 `DEEPSEEK_API_KEY` 或 `OPENAI_API_KEY`） | `MY_PROVIDER_KEY` |
+| `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` | provider 的 API key，`SLING_API_KEY` 未设置时使用 | `sk-...` |
+| `SLING_BASE_URL` | API 端点 base URL | `https://your-endpoint/v1` |
+| `OPENAI_BASE_URL` | `openai` provider 的端点，`SLING_BASE_URL` 未设置时使用 | `https://api.openai.com/v1` |
+| `SLING_REASONING_EFFORT` | 推理强度（`openai` provider） | `medium` |
+| `SLING_UI` | 界面语言，`en`（默认）或 `zh`；`--ui` 可覆盖 | `zh` |
+| `SLING_PROFILE` | 设为 `bench` 启用无人值守评测档（见安全模型） | `bench` |
+| `SLING_MAX_TOKENS_MAIN` | 主 agent 最大输出 token 数（正整数） | `100000` |
+| `SLING_MAX_TOKENS_SUB` | 子代理最大输出 token 数（正整数） | `50000` |
+| `SLING_COMPACT_LIMIT` | 触发上下文压缩的 prompt token 阈值（正整数） | `64000` |
+| `SLING_NO_COLOR` / `NO_COLOR` | 关闭 ANSI 颜色（任意值）；等同于 `--no-color` | `1` |
+| `FORCE_COLOR` | 即使输出被管道也强制 ANSI 颜色；等同于 `--color` | `1` |
+
+例如，不进 REPL、换一个模型跑单个任务：
+
+```sh
+SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "summarize this repo"
+```
+
 一次真实的 REPL 会话（真实调用 GLM，`/help`、流式回答、token 计账都在）：
 
 <p align="center">
