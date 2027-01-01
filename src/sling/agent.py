@@ -253,7 +253,7 @@ class SlingAgent:
         for tool_call in tool_calls:
             if tool_call.id not in done:
                 self.message.append(
-                    {'role': 'tool', 'tool_call_id': tool_call.id, 'content': f'[intterupted]: the tool {tool_call.function.name} is intterupted'}
+                    {'role': 'tool', 'tool_call_id': tool_call.id, 'content': f'[interrupted]: the tool {tool_call.function.name} was interrupted'}
                 )
         return
 
@@ -346,7 +346,7 @@ class SlingAgent:
                 print(C.warn('[agent done]: the agnet run out of the turn for the actions'))
         except KeyboardInterrupt:
             outcome = OUTCOME.INTERRUPTED
-            print(C.warn('[intterupted]: the action was intterupted'))
+            print(C.warn('[interrupted]: the action was interrupted'))
             self.record_event('run_end', outcome = outcome)
             self._save_memory(quiet=True)
         except Exception as e:

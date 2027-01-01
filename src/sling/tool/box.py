@@ -226,7 +226,7 @@ class ToolExecution:
             self._mark(key, LEVEL.FULL if reach_end else LEVEL.PARTIAL)
             return ToolItem(f'[{tag}]: {msg}\n\nCurrent content of {key}:\n{body}', False, tag)
         except Exception as e:
-            return ToolItem(f'[{tag}]: {msg}\n\n[Counld not display the file: {type(e).__name__}. '
+            return ToolItem(f'[{tag}]: {msg}\n\n[Could not display the file: {type(e).__name__}. '
                             f'Read it with read_file before before retrying]', False, tag)
     
     def _gate(self, name: str, args, cfg = CONFIG) -> ToolItem|None:
@@ -424,6 +424,8 @@ def grep_file(inp: GrepFileInput, cfg = CONFIG) -> str | ToolItem:
         try:
             if truncated:
                 break
+            if _looks_binary(file_path):
+                continue
             with open(file_path, 'r', errors = 'replace', encoding = 'utf-8') as f:
                 for lineno, lines in enumerate(f, 1):
                     if regex.search(lines):
@@ -438,6 +440,16 @@ def grep_file(inp: GrepFileInput, cfg = CONFIG) -> str | ToolItem:
     return '\n'.join(hits) if hits else 'no matches'
 
 
+def _looks_binary(file_path: Path) -> bool:
+    """A cheap sniff: a NUL byte in the first 8 KiB means this file is
+    binary and the text grep loop would only produce garbage matches."""
+    try:
+        with open(file_path, 'rb') as f:
+            return b'\x00' in f.read(8192)
+    except OSError:
+        return False
+
+
 class ReadFileInput(BaseModel):
     model_config = ConfigDict(extra = 'forbid')
     file_path: Nonblank = Field(description = 'the file path which you want to read')
@@ -447,7 +459,7 @@ class ReadFileInput(BaseModel):
 def read_file(inp: ReadFileInput, cfg = CONFIG) -> str:
     val_path = validate_read(Path(inp.file_path), cfg = cfg)
     if not val_path.is_file():
-        raise FileNotFoundError(f'[file no found]: This is no file')
+        raise FileNotFoundError(f'[file not found]: no file at {val_path}')
     blind = (inp.offset is None and inp.limit is None)
     if blind:
         size = val_path.stat().st_size
@@ -487,7 +499,7 @@ class EditFileInput(BaseModel):
 def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
     if not val_path.is_file():
-        raise FileNotFoundError(f'[file no found]: this is no file')
+        raise FileNotFoundError(f'[file not found]: no file at {val_path}')
 
     try:
         content = val_path.read_text(encoding = 'utf-8')
@@ -625,21 +637,33 @@ def run_sandbox(inp: RunSandboxInput, cfg = CONFIG) -> str:
                                stdin=subprocess.DEVNULL, env=cfg.bash_env, start_new_session=True)
     reader = threading.Thread(target=drain, args=(process.stdout,), daemon=True)
     reader.start()
+    pending_error = None
     try:
         process.wait(timeout=inp.timeout_seconds + 10)
     except subprocess.TimeoutExpired as error:
-        raise TimeoutError('Docker sandbox startup or execution timed out') from error
+        # raise after the finally block: raising here (or from the finally)
+        # would replace the real failure with the cleanup error
+        pending_error = TimeoutError('Docker sandbox startup or execution timed out')
+        pending_error.__cause__ = error
     finally:
         try:
             cleanup = subprocess.run([docker, 'rm', '-f', name], capture_output=True,
                                      timeout=5, env=cfg.bash_env)
             if cleanup.returncode and b'No such container' not in cleanup.stderr:
-                raise RuntimeError(f'Could not remove sandbox container {name}: ' + cleanup.stderr.decode(errors='replace'))
+                print(C.err(f'[sandbox cleanup]: could not remove container {name}: '
+                            + cleanup.stderr.decode(errors='replace').strip()))
+        except Exception as cleanup_error:
+            # cleanup is best-effort: any failure (timeout, daemon gone)
+            # must stay a warning and never replace the real outcome
+            print(C.err(f'[sandbox cleanup]: could not remove container {name}: '
+                        f'{type(cleanup_error).__name__}: {cleanup_error}'))
         finally:
             if process.poll() is None:
                 process.kill()
             process.wait()
             reader.join(timeout=1)
+    if pending_error is not None:
+        raise pending_error
     text = output.decode('utf-8', errors='replace') or 'no result'
     if clipped:
         text += f'\n[output truncated at {cfg.bash_limit} bytes]'
@@ -755,7 +779,11 @@ completed the task by giving the summary and analyzing report
             )
             end = time.time() -start
             print(f'[{inp.agent_type.value}]: {inp.task_description} -- {tool_count} tools -- {end:.1f}s')
-            return message.content
+            if message.content:
+                return message.content
+            # a subagent can finish on a reasoning-only turn: never let a
+            # bare None become the literal string "null" in the main context
+            return '[subagent]: the subagent finished without a textual report'
     else:
         return f'[agent done]: the agent run out of the turns for the actions, the task is incompleted'
     

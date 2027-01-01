@@ -92,6 +92,10 @@ class Config:
         '*_PWD',
         '*AUTH*'
     )
+    # explicit allowlist checked before the deny patterns: exact variable
+    # names listed here pass through to run_bash even when a deny pattern
+    # would match (no wildcards), e.g. GITHUB_TOKEN for gh commands
+    bash_env_allow: tuple = ()
     system_prompt: str = """
 Role: You are Sling, my coding agent.
 
@@ -260,10 +264,12 @@ O2. run_subagent (explore_agent, coding_agent, planning_agent): use it when a su
     def bash_env(self) -> dict:
         secrets = {'SLING_API_KEY', 'OPENAI_API_KEY', 'DEEPSEEK_API_KEY',
                    self.api_key_env.upper()}
+        allowed = {name.upper() for name in self.bash_env_allow}
         return {
             key: value for key, value in os.environ.items()
-            if key.upper() not in secrets
-            and not any(fnmatch.fnmatch(key.upper(), name) for name in self.bash_env_deny)
+            if (key.upper() in allowed
+                or (key.upper() not in secrets
+                    and not any(fnmatch.fnmatch(key.upper(), name) for name in self.bash_env_deny)))
         }
 
 
@@ -391,6 +397,9 @@ def build_config(cli_model: str|None = None, cli_provider: str|None = None) -> C
             if int(value) <= 0:
                 raise ValueError(f'{field} must be positive')
             overrides[field] = int(value)
+    if value := os.environ.get('SLING_BASH_ENV_ALLOW'):
+        overrides['bash_env_allow'] = tuple(
+            name.strip() for name in value.split(',') if name.strip())
     sub_model = overrides.get('model_sub')
     if sub_model and sub_model.partition('/')[0] in {'openai', 'deepseek'}:
         prefix, _, name = sub_model.partition('/')
