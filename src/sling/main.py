@@ -1,4 +1,5 @@
 import argparse
+from importlib.metadata import version
 
 EXIT = {
     'completed': 0,
@@ -56,6 +57,11 @@ def run_agent(args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog = 'sling',
         description = 'a small coding agent. Without a subcommand this starts the agent.')
+        parser.add_argument(
+        '--version',
+        action='version',
+        version=f"%(prog)s {version('sling')}",
+    )
     sub = parser.add_subparsers(dest = 'command')
 
     login = sub.add_parser('login', help = 'store API settings in ~/.sling/credentials.json')
