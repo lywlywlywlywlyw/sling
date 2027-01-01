@@ -2,6 +2,8 @@
 
 Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
+[中文版贡献指南](CONTRIBUTING.zh-CN.md)
+
 sling is a small, complete coding agent you can read end to end — that
 philosophy extends to how we collaborate: a short, visible process where
 nobody wastes time on duplicate work.
