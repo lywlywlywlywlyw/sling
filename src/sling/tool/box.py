@@ -682,7 +682,7 @@ class RunSubAgentInput(BaseModel):
     prompt: Nonblank = Field(description = 'the user prompt which you want to give subagent')
     agent_type: AgentType = Field(description = 'the agent type which you want use, including explore_agent(explore, read and find the file and file content based on the task), coding_agent (create, code and program the file based on the task) and planning_agent (read, analyze and make a plan to better finish the task)')
 
-def run_subagent(inp: RunSubAgentInput, cfg = CONFIG) -> str:
+def run_subagent(inp: RunSubAgentInput, cfg = CONFIG) -> str | ToolItem:
     full_tool_list = _to_api_tool(TOOLS)
     config = SUBAGENT.agent_table.get(inp.agent_type.value)
     if config is None:
@@ -713,12 +713,18 @@ completed the task by giving the summary and analyzing report
     )
     executer = ToolExecution(regis, _for_sub, cfg = cfg)
     for turn in range(cfg.max_turns_sub):
-        response = retry_call(lambda: client.chat.completions.create(
-            **cfg.request_options(sub=True),
-            messages = cfg.request_messages(sub_message),
-            tools = tool_list,
-            stream = False
-        ), cfg = cfg)
+        try:
+            response = retry_call(lambda: client.chat.completions.create(
+                **cfg.request_options(sub=True),
+                messages = cfg.request_messages(sub_message),
+                tools = tool_list,
+                stream = False
+            ), cfg = cfg)
+        except Exception as e:
+            kind = type(e).__name__
+            detail = ' '.join(str(e).split())
+            error = f'[subagent] {kind}: {detail}' if detail else f'[subagent] {kind}'
+            return ToolItem(error, False, f'{TAG.EXECUTE_FAILED}:{kind}')
         message = response.choices[0].message
         if message.tool_calls:
             d = message.model_dump(exclude_none = True)
