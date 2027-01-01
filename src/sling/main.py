@@ -57,7 +57,7 @@ def run_agent(args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog = 'sling',
         description = 'a small coding agent. Without a subcommand this starts the agent.')
-        parser.add_argument(
+    parser.add_argument(
         '--version',
         action='version',
         version=f"%(prog)s {version('sling')}",
