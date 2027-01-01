@@ -130,3 +130,35 @@ def test_second_confirm_for_always_allowed_tool_skips_card():
         assert task.done()
         assert b'"allow": true' in app.proc.stdin.buf
     _run(body)
+
+
+@pytest.mark.parametrize("switch", ["new", "load"])
+def test_always_allow_ends_with_the_session(switch):
+    """Regression: an "always" grant used to survive a session switch, so the
+    next session ran the tool without showing the card."""
+    async def body(app, pilot):
+        app.proc = FakeProc()
+        confirm = {"kind": "confirm", "id": "c1", "name": "run_bash", "arguments": "{}"}
+        previous = app.session_path
+        await app.action_new_session()
+        task = asyncio.create_task(app.handle_event(confirm))
+        await pilot.pause(0.2)
+        app.query_one(InlinePermission).decide("always")
+        await pilot.pause(0.2)
+        assert task.done()
+        assert "run_bash" in app.always_allowed
+
+        if switch == "new":
+            await app.action_new_session()
+        else:
+            await app.load_session(previous)
+            assert app.session_path == previous
+
+        task = asyncio.create_task(app.handle_event(confirm))
+        await pilot.pause(0.2)
+        cards = list(app.query(InlinePermission))
+        assert cards, "the new session must ask again"
+        cards[0].decide("deny")
+        await pilot.pause(0.2)
+        assert task.done()
+    _run(body)

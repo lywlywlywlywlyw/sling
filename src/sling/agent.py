@@ -443,6 +443,7 @@ class SlingAgent:
         if command == '/new':
             self._save_memory(quiet = True)
             self.message = list(self.system)
+            self.session_always_allow.clear()
             self.last_prompt_tokens = 0
             # reserve the file lazily: it materializes on the first real save,
             # so an abandoned /new leaves no junk in the store
@@ -606,6 +607,7 @@ class SlingAgent:
         self._save_memory(quiet = True)
         self.session_memory = path
         self.message = messages
+        self.session_always_allow.clear()
         self.last_prompt_tokens = data.get('tokens', 0) or 0
         print(C.ok(('已切换到会话 ' if cfg.ui == 'zh' else 'resumed session ')
                    + self._session_title(path)))
