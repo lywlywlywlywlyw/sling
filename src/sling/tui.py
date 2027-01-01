@@ -111,6 +111,22 @@ def paired_history(messages: list[dict]) -> list[dict]:
     return repaired
 
 
+def executor_for_turn(regis: dict, confirm, request: dict):
+    """Tool executor for one TUI worker turn.
+
+    A non-empty ``allowed_tools`` list (a skill whitelist from the slash
+    command) replaces the full registry. Missing or empty keeps every tool.
+    """
+    from sling.tool import box
+    allowed = request.get("allowed_tools") or None
+    return box.ToolExecution(
+        regis,
+        confirm,
+        allowed_tools=allowed,
+        skill_name=request.get("skill_name") or None,
+    )
+
+
 def agent_worker() -> None:
     channel = sys.stdout
 
@@ -207,7 +223,7 @@ def agent_worker() -> None:
             reply = json.loads(sys.stdin.readline() or "{}")
             return reply.get("id") == call.id and reply.get("allow") is True
 
-        executor = box.ToolExecution(agent.regis, confirm)
+        executor = executor_for_turn(agent.regis, confirm, request)
         original_execute = box.ToolExecution.execute_tool
 
         def execute(current, call, cfg=CONFIG):
@@ -1040,6 +1056,10 @@ class SlingApp(App):
         self.save_session()
         self.refresh_sessions()
         self.query_one("#feed", VerticalScroll).anchor()
+        self._turn_allowed_tools = getattr(self, "_pending_allowed_tools", None)
+        self._turn_skill_name = getattr(self, "_pending_skill_name", None)
+        self._pending_allowed_tools = None
+        self._pending_skill_name = None
         self.runner = asyncio.create_task(self.run_agent(text))
 
     async def run_slash_command(self, text: str, prompt: PromptInput) -> None:
@@ -1074,17 +1094,26 @@ class SlingApp(App):
                     f"Unknown command or skill: /{name}. Try /help."))
                 return
             prompt.value = ""
-            await self.submit_prompt_text(render_skill(skill, arguments),
-                                          title=f"/{name} {arguments}".strip())
+            await self.submit_prompt_text(
+                render_skill(skill, arguments),
+                title=f"/{name} {arguments}".strip(),
+                allowed_tools=list(skill.allowed_tools),
+                skill_name=skill.name,
+            )
         else:
             prompt.value = ""
 
-    async def submit_prompt_text(self, prompt_text: str, title: str | None = None) -> None:
+    async def submit_prompt_text(self, prompt_text: str, title: str | None = None,
+                                 allowed_tools: list[str] | None = None,
+                                 skill_name: str | None = None) -> None:
         """Submit a synthetic prompt through the normal turn path (used by
         /skill runs so the rendered skill template goes to the worker).
         `title` overrides the auto-title, which would otherwise leak the
-        skill template's first 64 chars into the session list."""
+        skill template's first 64 chars into the session list.
+        `allowed_tools` is that skill's whitelist; empty keeps full access."""
         self._pending_title = title
+        self._pending_allowed_tools = allowed_tools
+        self._pending_skill_name = skill_name
         prompt = self.query_one("#prompt", PromptInput)
         prompt.value = prompt_text
         await self.submit_prompt()
@@ -1181,6 +1210,14 @@ class SlingApp(App):
             payload = {"prompt": prompt, "messages": self.session["messages"],
                        "tokens": self.session.get("tokens", 0), "demo": self.demo,
                        "session_path": str(self.session_path)}
+            allowed_tools = getattr(self, "_turn_allowed_tools", None)
+            skill_name = getattr(self, "_turn_skill_name", None)
+            self._turn_allowed_tools = None
+            self._turn_skill_name = None
+            if allowed_tools:
+                payload["allowed_tools"] = list(allowed_tools)
+            if skill_name:
+                payload["skill_name"] = skill_name
             if self.model:
                 payload["model"] = self.model
             self.proc.stdin.write((json.dumps(payload) + "\n").encode())

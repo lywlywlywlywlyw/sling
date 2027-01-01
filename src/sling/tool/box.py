@@ -164,14 +164,29 @@ class ToolItem:
     tag: str = ''
 
 class ToolExecution:
-    def __init__(self, regis: dict, confirm: Callable, cfg = CONFIG) -> None:
-        self.regis = regis
+    def __init__(self, regis: dict, confirm: Callable, cfg = CONFIG, *,
+                 allowed_tools: list[str] | None = None,
+                 skill_name: str | None = None) -> None:
         self.confirm = confirm
         self.last_tool = None
         self.files = {}
         # (tool_name) -> True once the user answers "always" at the prompt;
         # static evaluation still runs first and can deny or force an ask
         self.always_allow: set[str] = set()
+        # None: no skill whitelist, the full registry stays callable.
+        # A non-empty list is the skill's written rule. Names that are not
+        # in the registry are ignored (they cannot be called) and warned.
+        self.skill_name = skill_name
+        if allowed_tools:
+            self.skill_allowed = list(allowed_tools)
+            unknown = [name for name in self.skill_allowed if name not in regis]
+            if unknown:
+                print(C.warn('[skill]: ignoring unknown allowed_tools: ' + ', '.join(unknown)))
+            allow = set(self.skill_allowed)
+            self.regis = {name: tool for name, tool in regis.items() if name in allow}
+        else:
+            self.skill_allowed = None
+            self.regis = regis
         return
 
     def _mark(self, key: str, level: str) -> None:
@@ -277,6 +292,10 @@ class ToolExecution:
     def execute_tool(self, tool_call, cfg = CONFIG) -> ToolItem:
         tool = self.regis.get(tool_call.function.name)
         if tool is None:
+            if self.skill_allowed is not None:
+                listed = ', '.join(self.skill_allowed)
+                who = f'skill {self.skill_name!r}' if self.skill_name else 'this skill'
+                return ToolItem(f'[{TAG.DENIED}]: {who} only allows: {listed}', False, TAG.DENIED)
             return ToolItem(f'[{TAG.UNKNOWN_TOOL}]: the tool is unknown, please check the tool map {'\n'.join(self.regis)}', False, TAG.UNKNOWN_TOOL)
 
         try:
