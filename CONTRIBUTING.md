@@ -59,7 +59,7 @@ A few house rules that keep sling sling-sized:
 - **Tests protect real behavior.** A bug fix comes with a regression test
   that fails on the old code. No tests that just repeat the implementation.
 - **READMEs in sync.** User-facing changes update both `README.md` and
-  `README.zh-CN.md`.
+  `README_zh.md`.
 
 ## Code style
 
