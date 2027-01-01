@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,7 @@ os.environ["SLING_MODEL"] = "deepseek-v4-flash"
 import sling.config  # noqa: F401
 from sling.agent import SlingAgent  # noqa: E402
 from sling.config import build_config, rebind_config  # noqa: E402
-from sling.tool.box import TOOLS  # noqa: E402
+from sling.tool.box import TOOLS, ToolExecution, _ask_human  # noqa: E402
 
 
 def make_session(path: Path, title: str, user_msg: str) -> Path:
@@ -125,6 +126,22 @@ def test_new_does_not_materialize_until_real_save(agent, capsys):
     a.message.append({"role": "user", "content": "now I exist"})
     a._save_memory(quiet=True)
     assert fresh.exists()
+
+
+@pytest.mark.parametrize("command", ["/new", "/resume 1"])
+def test_always_grant_ends_with_the_session(agent, monkeypatch, command):
+    """Regression: "always" means this session, but the grant used to survive
+    /new and /resume."""
+    a, cfg, tmp = agent
+    make_session(tmp / "sessions" / "old.json", "Old", "hi")
+    executor = ToolExecution(a.regis, _ask_human, cfg=cfg)
+    executor.session_always_allow = a.session_always_allow
+    call = SimpleNamespace(function=SimpleNamespace(name="run_bash", arguments="{}"))
+    monkeypatch.setattr("builtins.input", lambda *_: "always")
+    assert _ask_human(call, cfg=cfg, executor=executor) is True
+    assert a.session_always_allow == {"run_bash"}
+    assert a._handle_slash(command, client=None, cfg=cfg) is True
+    assert a.session_always_allow == set()
 
 
 def test_save_writes_store_format_tui_can_read(agent, tmp_path):

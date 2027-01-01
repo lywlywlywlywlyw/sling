@@ -834,6 +834,7 @@ class SlingApp(App):
         self.session_path = self.sessions_dir / f"{uuid.uuid4().hex[:12]}.json"
         self.session = {"version": 1, "demo": self.demo, "title": "New conversation",
                         "messages": [], "tokens": 0, "events": []}
+        self.always_allowed.clear()
         self.dirty = True
         self.save_session()
         self.refresh_sessions()
@@ -851,6 +852,7 @@ class SlingApp(App):
             self.notify(str(error), severity="error")
             return
         self.session_path, self.session = path, data
+        self.always_allowed.clear()
         self.session["messages"] = paired_history(data["messages"])
         await self.render_session()
 
