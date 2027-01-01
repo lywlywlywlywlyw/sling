@@ -21,6 +21,6 @@ def retry_call(request_agent: Callable, cfg = CONFIG):
             wait = base * (2 ** attempt) + random.uniform(0, 1)
             if limited:
                 wait = min(wait, cfg.rate_cap)
-            print(C.warn(f'[retry]: the api connection lost: {type(e).__name__}, waiting for retry -- {attempt +1 }/{cfg.max_retry} -- {wait:.1f}s'))
+            print(C.warn(f'[retry]: the api connection lost: {type(e).__name__}, waiting for retry -- {attempt +1 }/{allow} -- {wait:.1f}s'))
             time.sleep(wait)
     raise ValueError(f'[invalid retries]: the max retry is invalid: {cfg.max_retry}')
