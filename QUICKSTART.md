@@ -158,7 +158,7 @@ PONG[ctx]: 3334 / 300000 tokens, out 3
 I'll read the README first.[ctx]: 3328 / 300000 tokens, out 47
 
 read_file: {"file_path": "README.md"}
-sling is a compact (~1,700-line) Python coding agent built for learning ...
+sling is a compact (~3,000-line) Python coding agent built for learning ...
 [ctx]: 6062 / 300000 tokens, out 142
 ####SLING_RUN####{...
   "outcome": "completed", "calls": 1, "turns": 2, "ok": 1,
@@ -293,7 +293,7 @@ uv run --locked sling-tui --demo
 ## 11. 它和我写的 `mini/` 是什么关系
 
 - `mini/mini_agent.py`（352 行）：只有 loop + 4 个工具，用来讲清**原理**
-- `sling`（1700+ 行 + TUI）：加上文件状态跟踪、三层安全边界、
+- `sling`（约 3000 行 + TUI）：加上文件状态跟踪、三层安全边界、
   流式与中断恢复、token 级压缩、双 profile、CI 与测试，用来讲**可信度**
 
 逐项对照见 [`../mini/README.md`](../mini/README.md) 的「离工业级还差什么」。

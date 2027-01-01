@@ -4,7 +4,7 @@
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
     <img src="assets/logo-light.svg" alt="Sling" width="420">
   </picture>
-  <p>一个用约 1700 行 Python 写成的小型完整编码智能体。</p>
+  <p>一个用约 3000 行 Python 写成的小型完整编码智能体（另有终端界面）。</p>
   <p>
     <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10 章实战指南</a>
     · <a href="#安全模型">安全模型</a>

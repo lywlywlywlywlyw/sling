@@ -4,7 +4,7 @@
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
     <img src="assets/logo-light.svg" alt="Sling" width="420">
   </picture>
-  <p>A small, complete coding agent in ~1,700 lines of Python.</p>
+  <p>A small, complete coding agent in ~3,000 lines of Python (plus a TUI).</p>
   <p>
     <a href="README_zh.md">中文说明</a>
     · <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
