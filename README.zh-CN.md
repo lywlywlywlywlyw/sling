@@ -9,6 +9,7 @@
     <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10 章实战指南</a>
     · <a href="#安全模型">安全模型</a>
     · <a href="#写一个工具">写一个工具</a>
+    · <a href="CONTRIBUTING.md">贡献指南</a>
     · English README below
   </p>
 </div>
