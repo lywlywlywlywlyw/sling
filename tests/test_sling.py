@@ -54,6 +54,27 @@ def test_grep_invalid_regex_returns_one_readable_error():
     assert "re.escape" in result.content
 
 
+def test_subagent_returns_one_line_when_retries_fail(cfg):
+    from dataclasses import replace
+
+    from httpx import RemoteProtocolError
+    from sling.tool.box import RunSubAgentInput, run_subagent
+
+    task = RunSubAgentInput(
+        agent_type="explore_agent", task_description="Find docs", prompt="Find the README"
+    )
+    cfg = replace(cfg, max_retry=2)
+    with patch("sling.tool.box.OpenAI") as client, patch("sling.retry_request.time.sleep"):
+        create = client.return_value.chat.completions.create
+        create.side_effect = RemoteProtocolError("Connection closed\nby server")
+        result = run_subagent(task, cfg=cfg)
+
+    assert create.call_count == 2
+    assert not result.ok
+    assert len(result.content.splitlines()) == 1
+    assert "RemoteProtocolError: Connection closed by server" in result.content
+
+
 def test_dangerous_tools_flagged():
     risky = {t.name for t in TOOLS if t.risky}
     assert risky == {"run_bash", "run_sandbox", "run_subagent"}
