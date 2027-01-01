@@ -179,11 +179,13 @@ sling is a compact (~3,000-line) Python coding agent built for learning ...
 
 - `[ctx]: A / B tokens, out C` —— 当前 prompt 占 `A` token，压缩阈值 `B`（默认 30 万），本次输出 `C`
 - `run_bash` / `run_sandbox` / `run_subagent` 是"危险工具"：**交互模式**下每次都会问
-  `ALLOW or Not(yes/no)`；**`--task` 模式不会问**（无人值守，代码里直接用 `_always_allow`）
+  `ALLOW or Not(yes/no)`；**`--task` 模式不会问**，需要审批的调用会直接被拒绝，
+  除非加上 `--approve-all`
 - **只有 `--task` 模式**才打印 `####SLING_RUN####`（给评测脚本读的标记行）
 - 退出码映射：`completed=0`、`error=1`、`exhausted=3`（轮数耗尽）、`timeout=4`、`interrupted=130`
 
-> ⚠️ 安全提醒：`--task` 模式下 `run_bash` **不征求同意**，会在你的工作目录直接执行 shell。
+> ⚠️ 安全提醒：`--task` 模式下，内置允许名单里的 `run_bash` 命令仍会直接执行；
+> 加上 `--approve-all` 后，其他需要审批的命令也**不征求同意**，会在你的工作目录直接执行 shell。
 > 在不受信任的目录里跑，请优先用交互模式；`write_file` / `edit_file` 仍受"只能写 `sandbox/`"限制。
 
 交互模式里想看 agent 刚才干了什么，用 `/trace`：每次工具调用（参数、成败、耗时）、

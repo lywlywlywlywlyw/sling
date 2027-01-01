@@ -151,6 +151,9 @@ def _for_sub(tool_call, cfg = CONFIG) -> bool:
 def _always_allow(tool_call, cfg = CONFIG) -> bool:
     return True
 
+def _never_allow(tool_call, cfg = CONFIG) -> bool:
+    return False
+
 @dataclass
 class FileRecord:
     mtime: float
@@ -169,6 +172,8 @@ class ToolExecution:
                  allowed_tools: list[str] | None = None,
                  skill_name: str | None = None) -> None:
         self.confirm = confirm
+        # what the model reads when confirm says no
+        self.refusal = 'the use of tool was denied by the user, please tell the user about this situation'
         self.last_tool = None
         self.files = {}
         # (tool_name) -> True once the user answers "always" at the prompt;
@@ -332,7 +337,7 @@ class ToolExecution:
                 except TypeError:
                     allowed = self.confirm(tool_call, cfg = cfg)
                 if not allowed:
-                    return ToolItem(f'[{TAG.DENIED}]: the use of tool was denied by the user, please tell the user about this situation', False, TAG.DENIED)
+                    return ToolItem(f'[{TAG.DENIED}]: {self.refusal}', False, TAG.DENIED)
         self.last_tool = current
         
         try:

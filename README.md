@@ -219,11 +219,29 @@ if ($LASTEXITCODE -eq 0) { next-command }
 | Reads | Workspace only; `.env`, `*.key`, `.ssh/` are refused |
 | Writes | Restricted to `sandbox/` |
 | Shell env | `*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*AUTH*` stripped |
-| Tool calls | `run_bash`, `run_sandbox`, `run_subagent` require approval in interactive mode |
+| Tool calls | `run_bash`, `run_sandbox`, `run_subagent` require approval in interactive mode; `--task` refuses calls that need approval unless you pass `--approve-all` |
 | Code execution | `run_sandbox` uses a network-disabled, read-only Docker container |
 
 `SLING_PROFILE=bench` removes these limits for unattended evaluation.
 On Windows, `run_bash` uses `cmd.exe`; `run_sandbox` needs WSL2.
+
+### Upgrading `--task` scripts
+
+- **Before:** `--task` silently approved every call that needs approval.
+- **Now:** `--task` refuses those calls. Commands on the built-in allow
+  list, such as `git status`, still run without asking, and the deny list
+  blocks with or without the flag.
+
+If a script relied on the old behavior, add the flag:
+
+```diff
+-sling --task "build the project"
++sling --task "build the project" --approve-all
+```
+
+A refused call does not change the exit code: the model reads the refusal and
+can still finish with `0`. Refused calls are counted under `denied` in
+`failed_by_tag` in the `####SLING_RUN####` summary.
 
 ## Writing a tool
 

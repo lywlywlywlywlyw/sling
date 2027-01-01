@@ -172,11 +172,27 @@ SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "summarize this repo"
 | 读 | 仅限工作区；`.env`、`*.key`、`.ssh/` 直接拒绝 |
 | 写 | 只能写 `sandbox/` |
 | shell 环境 | 剥离 `*KEY*`、`*TOKEN*`、`*SECRET*`、`*PASSWORD*`、`*AUTH*` |
-| 工具调用 | `run_bash`、`run_sandbox`、`run_subagent` 在交互模式下需要审批 |
+| 工具调用 | `run_bash`、`run_sandbox`、`run_subagent` 在交互模式下需要审批；`--task` 模式会拒绝需要审批的调用，除非加上 `--approve-all` |
 | 代码执行 | `run_sandbox` 用禁网只读的 Docker 容器 |
 
 `SLING_PROFILE=bench` 会解除这些限制，用于无人值守评测。
 Windows 上 `run_bash` 用 `cmd.exe`；`run_sandbox` 需要 WSL2。
+
+### 升级 `--task` 脚本
+
+- **以前：** `--task` 会静默批准所有需要审批的调用。
+- **现在：** `--task` 会拒绝这些调用。内置允许名单里的命令（如 `git status`）
+  仍会直接运行；无论加不加这个参数，拒绝名单都会拦截。
+
+如果脚本依赖旧行为，加上这个参数即可：
+
+```diff
+-sling --task "build the project"
++sling --task "build the project" --approve-all
+```
+
+调用被拒绝不会改变退出码：模型会读到拒绝原因，仍可能以 `0` 结束。
+被拒绝的次数记在 `####SLING_RUN####` 摘要里 `failed_by_tag` 的 `denied` 下。
 
 ## 写一个工具
 
