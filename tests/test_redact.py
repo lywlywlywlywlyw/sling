@@ -258,3 +258,65 @@ def test_editing_around_a_masked_line_still_works(config_file):
     path, call = config_file
     assert call("edit_file", old_string="debug: false", new_string="debug: true  # task sketch").ok
     assert path.read_text(encoding="utf-8") == f"debug: true  # task sketch\napi_key: {KEY}\n"
+
+
+@pytest.mark.parametrize("marker", [
+    "[redacted]",
+    "[red\u200bacted]",
+    r"\u005bredacted\u005d",
+    '"[red""acted]"',
+    "'[red''acted]'",
+], ids=["literal", "zero-width", "unicode-escape", "double-quote-concat", "single-quote-concat"])
+def test_run_bash_refuses_redacted_marker(agent, marker):
+    _, cfg = agent
+    out_file = cfg.work_space / "out.txt"
+    with pytest.raises(ValueError) as exc:
+        run_bash(RunBashInput(command=f"echo {marker} > out.txt"), cfg=cfg)
+    msg = str(exc.value)
+    assert "[redacted marker]" in msg and "\n" not in msg
+    assert not out_file.exists()
+
+
+def test_run_bash_allows_normal_commands(agent):
+    _, cfg = agent
+    assert "hello" in run_bash(RunBashInput(command="echo hello"), cfg=cfg)
+
+
+def test_split_and_obfuscated_marker_refused_in_file_tools(config_file):
+    path, call = config_file
+    before = path.read_text(encoding="utf-8")
+
+    # obfuscated markers in write_file / edit_file
+    for bad in ("[red\u200bacted]", r"\u005bredacted\u005d"):
+        r1 = call("write_file", content=f"api_key: {bad}\n", overwrite=True)
+        assert not r1.ok and "[redacted marker]" in r1.content
+        r2 = call("edit_file", old_string="debug: false", new_string=f"debug: {bad}")
+        assert not r2.ok and "[redacted marker]" in r2.content
+    assert path.read_text(encoding="utf-8") == before
+
+    # single-call assembly via edit_file
+    doc = path.with_name("split.txt")
+    doc.write_text("api_key: [redPLACEHOLDER\n", encoding="utf-8")
+    assert call("read_file", file_path=str(doc)).ok
+    r3 = call("edit_file", file_path=str(doc), old_string="PLACEHOLDER", new_string="acted]")
+    assert not r3.ok and "[redacted marker]" in r3.content
+    assert doc.read_text(encoding="utf-8") == "api_key: [redPLACEHOLDER\n"
+
+    # sequential-call assembly: write_file writes prefix, edit_file tries to append suffix
+    seq = path.with_name("seq.txt")
+    assert call("write_file", file_path=str(seq), content="api_key: [redaX\n").ok
+    r4 = call("edit_file", file_path=str(seq), old_string="X", new_string="cted]")
+    assert not r4.ok and "[redacted marker]" in r4.content
+    assert seq.read_text(encoding="utf-8") == "api_key: [redaX\n"
+
+
+def test_legitimate_prose_with_redacted_marker(config_file):
+    path, call = config_file
+    prose = path.with_name("docs.md")
+    # writing prose quoting [redacted] succeeds with allow_redacted=True
+    assert call("write_file", file_path=str(prose),
+                content="The placeholder is [redacted].\nline2\n",
+                allow_redacted=True).ok
+    # editing another line in a file that already has [redacted] works without allow_redacted
+    assert call("edit_file", file_path=str(prose), old_string="line2", new_string="line2 updated").ok
+    assert prose.read_text(encoding="utf-8") == "The placeholder is [redacted].\nline2 updated\n"
