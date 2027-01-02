@@ -31,8 +31,9 @@ uv sync --locked
 ## 开 PR 之前
 
 ```sh
-uv run --locked pytest tests/     # 离线测试套件
-uv run --locked ruff check src    # 代码检查
+python3 scripts/check_sensitive.py  # 扫描已提交文件中的密钥与私密路径
+uv run --locked pytest tests/       # 离线测试套件
+uv run --locked ruff check src      # 代码检查
 ```
 
 两项都必须通过。CI 在 Python 3.12 和 3.13 上跑同样的检查。
