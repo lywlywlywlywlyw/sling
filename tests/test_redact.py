@@ -27,7 +27,9 @@ from sling.agent import SlingAgent  # noqa: E402
 from sling.compact import CompactContent  # noqa: E402
 from sling.config import build_config  # noqa: E402
 from sling.tool.block import CLIP  # noqa: E402
-from sling.tool.box import TOOLS, RunBashInput, ToolExecution, run_bash  # noqa: E402
+from sling.tool.box import (TOOLS, EditFileInput, RunBashInput, ToolExecution,  # noqa: E402
+                            WriteFileInput, edit_file, run_bash, write_file)
+from sling.tool.redact import MASK  # noqa: E402
 from sling.tui import SlingApp  # noqa: E402
 
 KEY = "sk-test1234567890abcdef"
@@ -196,6 +198,82 @@ def test_tui_masks_old_sessions_when_loaded(tmp_path, no_network):
 
     assert asyncio.run(body()) == [{"role": "user", "content": "key [redacted]"}]
     assert KEY not in path.read_text(encoding="utf-8")  # saved again on exit
+
+
+def masked_call(name, **args):
+    """A tool call shaped like the ones the model sends."""
+    return SimpleNamespace(function=SimpleNamespace(name=name, arguments=json.dumps(args)))
+
+
+def sandbox_file(cfg, text):
+    """A file inside the writable sandbox, as a path relative to work_space."""
+    cfg.sandbox_dir.mkdir(parents=True, exist_ok=True)
+    (cfg.sandbox_dir / "notes.txt").write_text(text, encoding="utf-8")
+    return "sandbox/notes.txt", cfg.sandbox_dir / "notes.txt"
+
+
+def test_write_file_refuses_the_redaction_marker(agent):
+    """A model that read API_KEY=[redacted] must not save the marker as the value."""
+    _, cfg = agent
+    with pytest.raises(ValueError) as err:
+        write_file(WriteFileInput(file_path="sandbox/notes.txt",
+                                  content=f"API_KEY={MASK}\n"), cfg=cfg)
+    message = str(err.value)
+    assert message.startswith("[redacted marker]: ") and len(message.splitlines()) == 1
+    assert not (cfg.sandbox_dir / "notes.txt").exists()
+
+
+def test_write_file_overwrite_refuses_the_redaction_marker(agent):
+    _, cfg = agent
+    rel, target = sandbox_file(cfg, f"API_KEY={KEY}\n")
+    with pytest.raises(ValueError, match="redaction marker"):
+        write_file(WriteFileInput(file_path=rel, content=f"API_KEY={MASK}\n",
+                                  overwrite=True), cfg=cfg)
+    assert target.read_text(encoding="utf-8") == f"API_KEY={KEY}\n"  # the key survives
+
+
+def test_write_file_still_writes_text_without_the_marker(agent):
+    _, cfg = agent
+    ok = write_file(WriteFileInput(file_path="sandbox/notes.txt",
+                                   content="API_KEY=placeholder\n"), cfg=cfg)
+    assert "Created" in ok
+    assert (cfg.sandbox_dir / "notes.txt").read_text(encoding="utf-8") == "API_KEY=placeholder\n"
+
+
+def test_edit_file_refuses_a_new_string_with_the_redaction_marker(agent):
+    _, cfg = agent
+    rel, target = sandbox_file(cfg, f"API_KEY={KEY}\nOTHER=1\n")
+    with pytest.raises(ValueError) as err:
+        edit_file(EditFileInput(file_path=rel, old_string="OTHER=1",
+                                new_string=f"OTHER={MASK}"), cfg=cfg)
+    message = str(err.value)
+    assert message.startswith("[redacted marker]: ") and len(message.splitlines()) == 1
+    assert target.read_text(encoding="utf-8") == f"API_KEY={KEY}\nOTHER=1\n"
+
+
+def test_edit_file_still_makes_a_clean_edit(agent):
+    _, cfg = agent
+    rel, target = sandbox_file(cfg, "OTHER=1\n")
+    head = edit_file(EditFileInput(file_path=rel, old_string="OTHER=1",
+                                   new_string="OTHER=2"), cfg=cfg)
+    assert "Replaced 1 occurrence(s)" in head
+    assert target.read_text(encoding="utf-8") == "OTHER=2\n"
+
+
+def test_marker_refusal_reaches_the_model_as_one_line(agent):
+    """Through ToolExecution the refusal is an ordinary one-line tool error."""
+    _, cfg = agent
+    rel, target = sandbox_file(cfg, "OTHER=1\n")
+    single = {"file_path": rel, "old_string": "OTHER=1", "new_string": f"OTHER={MASK}"}
+    # the tool functions default their cfg at import time, so bind this cfg here
+    regis = {t.name: replace(t, function=lambda args, f=t.function: f(args, cfg=cfg))
+             for t in TOOLS}
+    executor = ToolExecution(regis, lambda *a, **k: True, cfg=cfg)
+    assert executor.execute_tool(masked_call("read_file", file_path=rel), cfg=cfg).ok
+    res = executor.execute_tool(masked_call("edit_file", **single), cfg=cfg)
+    assert not res.ok
+    assert "[redacted marker]: " in res.content and len(res.content.splitlines()) == 1
+    assert target.read_text(encoding="utf-8") == "OTHER=1\n"
 
 
 def test_tui_session_file_is_masked(tmp_path, monkeypatch, no_network):

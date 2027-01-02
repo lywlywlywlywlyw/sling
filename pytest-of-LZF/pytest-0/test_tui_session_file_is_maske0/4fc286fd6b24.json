@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "demo": false,
+  "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]",
+  "messages": [],
+  "tokens": 0,
+  "events": [
+    {
+      "kind": "user",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]"
+    },
+    {
+      "kind": "tool",
+      "id": "1",
+      "name": "run_bash",
+      "arguments": "{\"command\": \"echo [redacted]\"}",
+      "status": "OK",
+      "content": "API_KEY=[redacted]",
+      "ms": null
+    }
+  ]
+}

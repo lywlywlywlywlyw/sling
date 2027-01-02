@@ -21,7 +21,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.tool.path import validate_read, validate_write, is_denied, _resolve_file
 from sling.tool.block import TODO, CLIP, SUBAGENT
-from sling.tool.redact import redact
+from sling.tool.redact import redact, MASK
 from sling.retry_request import retry_call
 from sling.tool.tag import TAG, MORE, LEVEL, HIT
 
@@ -97,6 +97,13 @@ def _strip_line_no(content: str) -> str:
     if all(LINE_NO.match(line) for line in lines if line.strip()):
         return '\n'.join(LINE_NO.sub('', line) for line in lines)
     return content
+
+def _reject_mask(text: str) -> None:
+    """The model sees secrets masked as MASK; writing that marker back would
+    overwrite the real value on disk with the marker itself."""
+    if MASK in text:
+        raise ValueError(f'[redacted marker]: the text contains the redaction marker; '
+                         're-read the file and edit around masked values, do not write the marker back')
 
 def _key(file_path, cfg = CONFIG) -> str:
     return str(_resolve_file(file_path, cfg = cfg))
@@ -483,6 +490,7 @@ class WriteFileInput(BaseModel):
 
 def write_file(inp: WriteFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
+    _reject_mask(inp.content)
     existed = val_path.is_file()
     _atomic_write(val_path, inp.content)
     n = len(_split_lines(inp.content))
@@ -504,6 +512,7 @@ class EditFileInput(BaseModel):
 
 def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
+    _reject_mask(inp.new_string)
     if not val_path.is_file():
         raise FileNotFoundError(f'[file not found]: no file at {val_path}')
 

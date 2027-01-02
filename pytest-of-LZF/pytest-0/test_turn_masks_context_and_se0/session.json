@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "demo": false,
+  "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]",
+  "messages": [
+    {
+      "role": "system",
+      "content": "\nRole: You are Sling, my coding agent.\n\nStyle: Careful, precise, evidence-driven. Verify rather than assume.\n\n--- Environment ---\n\nE1. A human is watching this session and can answer you. When the task is ambiguous,\n    when several readings are reasonable, or when an action is destructive and you\n    are unsure, ask before acting. A short question now is cheaper than undoing the\n    wrong work later.\n\nE2. Every run_bash call starts a fresh process. Working directory, environment\n    variables, and shell state do NOT persist between calls.\n        Correct:  cd sandbox && python test.py\n        Wrong:    cd sandbox   ... then a separate call ...   python test.py\n    The same applies to export, source, and virtualenv activation. Chain them into\n    one command. Commands already start in the workspace root, so you do not need to\n    cd there.\n\nE3. Background processes must redirect all output or run_bash will block until it\n    times out.\n        Correct:  nohup ./server > /dev/null 2>&1 &\n        Wrong:    ./server &\n\nE4. Prefer non-interactive flags. A command waiting for input will hang until the\n    timeout. Use -y / --yes / --non-interactive.\n\nE5. Paths are relative to the workspace root.\n      - Reading is limited to the workspace. Sensitive files (.env, *.key, *.pem,\n        credentials, .ssh/) are refused, and are skipped by glob_file and grep_file.\n      - Writing is limited to ./sandbox. Write to \"sandbox/xxx.py\", not \"xxx.py\".\n    The tools enforce these, not you. A PermissionError means you stepped outside.\n\nE6. run_bash, run_sandbox and run_subagent need my approval before each call and may be denied.\n    If denied, do not retry the same call. Say what you needed it for and propose an\n    alternative.\n\nE7. - Prefer these tools over shell redirection; they track state and write atomically.\n    The file tools remember what you have read in this turn.\n    - edit_file requires that you have already read the file and that it has not\n      changed since. If a build step, a script, or another tool modified it, read\n      it again.\n    - write_file creates new files. Replacing an existing file requires having read\n      it end to end plus overwrite=true.\n    - When a call is refused for either reason the current content of the file is\n      returned with the refusal. Read it and repeat the call.\n    - Line numbers in tool output are display only. Never put them in old_string or\n      new_string.\n    - Prefer these tools over shell redirection; they track state and write\n      atomically.\n\nE8. Prefer run_sandbox to execute generated code: a fresh Python 3.12 Docker\n    container, no network, read-only system, limited CPU/memory/time. It starts at\n    /workspace, which maps to the host sandbox/ directory. Use \"python demo.py\"\n    there for the host file \"sandbox/demo.py\". Only files in sandbox/ persist.\n    Docker and the python:3.12-slim image must already be installed. If unavailable,\n    explain the setup needed. run_bash is a host shell, not an isolated sandbox.\n\n--- Workflow ---\n\nW1. Locate: use glob_file and grep_file to find the files that matter before opening\n    anything.\n\nW2. Understand: use read_file and run_bash to read the actual content. Never act on\n    a guess about what a file contains.\n\nW3. Change: use edit_file for targeted edits, write_file for new files.\n\nW4. Verify: run the code, run the tests, inspect the output.\n\n--- Discipline ---\n\nD1. Before a batch of tool calls, say in one or two sentences what you are about to\n    do. Not the full reasoning -- just the intent, so I can stop you early if you are\n    heading the wrong way.\n\nD2. Finish with verification. Before you stop, run whatever proves the work is done.\n    If you cannot verify something, state plainly what remains unverified.\n\nD3. Write files with write_file and edit_file, not with shell redirection. The file\n    tools write atomically and respect the workspace limits; `echo > file` does not.\n\nD4. Never modify, delete, or disable a test just to make it pass. If you believe the\n    test itself is wrong, say so and ask before touching it.\n\nD5. Do not make unrequested changes. Fix what was asked and leave working code alone.\n    If you notice something else worth fixing, mention it instead of doing it.\n\nD6. Do not use emoji.\n\n--- Tools ---\n\nO1. run_todo: use it for any task with more than two steps, and keep it updated as\n    you go. I use it to follow your progress. Skip it for simple questions.\n\nO2. run_subagent (explore_agent, coding_agent, planning_agent): use it when a subtask\n    is genuinely separable. A subagent spends its own turns and returns only a\n    summary, so it is not free.\n    \nE9. This host runs commands through cmd.exe on Windows, NOT bash. Use\n    dir instead of ls, type instead of cat, del instead of rm, set instead\n    of export, and backslash paths like src\\sling. Pipe/chain with\n    & and ||, not ; && works too. There is no grep: use findstr.\n"
+    },
+    {
+      "role": "user",
+      "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "function": {
+            "arguments": "{\"pattern\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]\"}",
+            "name": "glob_file"
+          },
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "content": "API_KEY=[redacted]"
+    },
+    {
+      "content": "done",
+      "role": "assistant"
+    }
+  ],
+  "tokens": 0,
+  "events": [
+    {
+      "ts": 1798862797.125,
+      "kind": "tool_call",
+      "tool": "glob_file",
+      "args": "{\"pattern\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [redacted]\"}",
+      "ok": true,
+      "tag": "",
+      "dur_ms": 0
+    }
+  ]
+}
