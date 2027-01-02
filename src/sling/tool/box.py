@@ -21,7 +21,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.tool.path import validate_read, validate_write, is_denied, _resolve_file
 from sling.tool.block import TODO, CLIP, SUBAGENT
-from sling.tool.redact import redact
+from sling.tool.redact import MASK, redact
 from sling.retry_request import retry_call
 from sling.tool.tag import TAG, MORE, LEVEL, HIT
 
@@ -481,8 +481,15 @@ class WriteFileInput(BaseModel):
     content: str = Field(description = 'the content which you want to write')
     overwrite: bool = Field(False, description = 'Set true only when you intend to replace the entire existing file. Requires having read the file in full first. Leave false to create a new file')
 
+def _refuse_mask(text: str) -> None:
+    # the model only sees the mask, so writing it back would destroy the real secret
+    if MASK in text:
+        raise ValueError(f'[redacted marker]: the text contains {MASK}, which stands for a hidden secret, so nothing was written. '
+                         'Use edit_file on the lines around masked values and do not write the marker back')
+
 def write_file(inp: WriteFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
+    _refuse_mask(inp.content)
     existed = val_path.is_file()
     _atomic_write(val_path, inp.content)
     n = len(_split_lines(inp.content))
@@ -504,6 +511,7 @@ class EditFileInput(BaseModel):
 
 def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
+    _refuse_mask(inp.new_string)
     if not val_path.is_file():
         raise FileNotFoundError(f'[file not found]: no file at {val_path}')
 
