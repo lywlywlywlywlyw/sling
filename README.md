@@ -28,6 +28,8 @@ daily, small enough to understand completely.
 - **Reliable transport** — streaming responses, exponential-backoff retries,
   token-level context compaction.
 - **Session memory** — resume a conversation from where you left off.
+  Saves are throttled (at most one write per 2 seconds, flushed at turn
+  end and on exit), so long sessions stay fast.
 - **Two entry points** — a plain REPL and a single-file
   [TUI](src/sling/tui.py) with model switching.
 - **Any OpenAI-compatible endpoint** — DeepSeek, AMD Radeon Cloud, or anything
