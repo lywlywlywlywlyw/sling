@@ -26,6 +26,7 @@ from textual import events
 from textual.widgets import Button, Collapsible, Footer, Input, Label, Markdown, OptionList, Static
 from textual.widgets.option_list import Option
 
+from sling.session import SAVE_INTERVAL, SaveThrottle
 from sling.skills import render_skill
 from sling.tool.redact import redact
 
@@ -181,7 +182,7 @@ def agent_worker() -> None:
         from sling.tool import box
 
         class ConnectedAgent(core.SlingAgent):
-            def _save_memory(self, quiet=False, cfg=CONFIG):
+            def _save_memory(self, quiet=False, cfg=CONFIG, force=False):
                 emit("history", messages=self.message, tokens=self.last_prompt_tokens)
 
             def _request_agent(self, client, cfg=CONFIG):
@@ -627,7 +628,8 @@ class SlingApp(App):
         self.paths: dict[str, Path] = {}
         self.proc: asyncio.subprocess.Process | None = None
         self.runner: asyncio.Task | None = None
-        self.busy = self.cancelling = self.expanded = self.dirty = False
+        self.busy = self.cancelling = self.expanded = False
+        self._save_throttle = SaveThrottle()
         self.live_entry: dict | None = None
         self.live_widget: Static | None = None
         self.cards: dict[str, tuple[Collapsible, Static, dict]] = {}
@@ -642,6 +644,17 @@ class SlingApp(App):
         # guards against the selection fill's Changed event remounting the
         # popup right after the Selected handler removed it
         self._selection_fill_guard: str | None = None
+
+    @property
+    def dirty(self) -> bool:
+        return self._save_throttle.dirty
+
+    @dirty.setter
+    def dirty(self, value: bool) -> None:
+        if value:
+            self._save_throttle.mark_dirty()
+        else:
+            self._save_throttle.dirty = False
 
     # ---- slash completion ---------------------------------------------
 
@@ -759,7 +772,7 @@ class SlingApp(App):
         else:
             await self.action_new_session()
         self.set_interval(0.1, self.refresh_live)
-        self.set_interval(2, self.save_session)
+        self.set_interval(SAVE_INTERVAL, self._save_session_tick)
         self.fit_layout(self.size.width)
         self.query_one("#prompt", Input).focus()
 
@@ -813,11 +826,18 @@ class SlingApp(App):
                             title="Model switched", severity="information")
         self.push_screen(ModelPicker(self.model_list, self.model), on_choice)
 
-    def save_session(self) -> None:
-        if self.dirty and self.session_path:
+    def _save_session_tick(self) -> None:
+        # periodic poll: same throttle policy as the REPL, so a burst of
+        # history updates writes at most once per interval
+        self.save_session(force=False)
+
+    def save_session(self, force: bool = True) -> None:
+        # explicit calls are turn-end / switch / exit flushes and always
+        # write; only the periodic tick is throttled
+        if self.session_path and self._save_throttle.due(force=force):
             try:
                 atomic_json(self.session_path, redact(self.session))
-                self.dirty = False
+                self._save_throttle.saved()
             except OSError as error:
                 self.notify(str(error), title="Session could not be saved", severity="error")
 
@@ -849,6 +869,7 @@ class SlingApp(App):
         self.session = {"version": 1, "demo": self.demo, "title": "New conversation",
                         "messages": [], "tokens": 0, "events": []}
         self.always_allowed.clear()
+        self._save_throttle.reset()
         self.dirty = True
         self.save_session()
         self.refresh_sessions()
@@ -867,6 +888,7 @@ class SlingApp(App):
             return
         # files saved by older versions can still hold keys
         self.session_path, self.session = path, redact(data)
+        self._save_throttle.reset()
         self.always_allowed.clear()
         self.session["messages"] = paired_history(self.session["messages"])
         self.dirty = self.session != data

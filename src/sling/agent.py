@@ -10,6 +10,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.retry_request import retry_call
 from sling.compact import COMPACT
+from sling.session import SaveThrottle
 from sling.tool.box import _ask_human, _always_allow, _never_allow, ToolExecution, _to_api_tool, _atomic_write, log_tool
 from sling.tool.tag import OUTCOME, MARK
 from sling.tool.block import CLIP
@@ -82,6 +83,7 @@ class SlingAgent:
         # execution trace: one entry per tool call / compaction / turn result,
         # persisted in the session file's "events" array for post-run review
         self.events: list = []
+        self._save_throttle = SaveThrottle()
         return
 
     def record_event(self, kind: str, cfg = CONFIG, **fields) -> None:
@@ -148,7 +150,17 @@ class SlingAgent:
             self.session_memory = self._fresh_session_path(cfg = cfg)
         return self.message
 
-    def _save_memory(self, quiet: bool = False,  cfg = CONFIG) -> None:
+    def _save_memory(self, quiet: bool = False,  cfg = CONFIG, force: bool = False) -> None:
+        # throttled: per-tool-call saves only mark dirty and write at most
+        # once per interval; force=True flushes at turn end / compaction /
+        # exit / session switch, so a completed turn is never lost
+        throttle = getattr(self, '_save_throttle', None)
+        if throttle is None:
+            throttle = self._save_throttle = SaveThrottle()
+        if any(m.get('role') == 'user' for m in self.message):
+            throttle.mark_dirty()
+        if not throttle.due(force = force):
+            return
         try:
             existing = {}
             # a session with no user content yet has nothing worth storing:
@@ -176,6 +188,7 @@ class SlingAgent:
                     payload['title'] = redact(str(first_user))[:64]
             data = json.dumps(redact(payload), indent = 2, ensure_ascii = False)
             _atomic_write(Path(self.session_memory), data)
+            throttle.saved()
         except (TypeError, ValueError, OSError) as e:
             print(C.err(f'[save failed]: cannot save the memory: {e}'))
             return
@@ -275,7 +288,7 @@ class SlingAgent:
                 self.printed = ''
                 if self.last_prompt_tokens >= cfg.compact_limit:
                     self.message = COMPACT.compact_content(client, self.message, self.session_memory, cfg = cfg)
-                    self._save_memory(quiet=True)
+                    self._save_memory(quiet=True, force=True)
                     self.last_prompt_tokens = 0
                     self.record_event('compact')
                 response, truncated = retry_call(lambda: self._request_agent(client, cfg = cfg), cfg = cfg)
@@ -360,6 +373,7 @@ class SlingAgent:
             self.record_event('run_end', outcome = outcome, turns = turns, calls = calls,
                               prompt_total = prompt_total, completion_total = completion_total,
                               wall = round(time.time() - start, 2))
+        self._save_memory(quiet=True, force=True)
         return Result(
             outcome = outcome,
             calls = calls,
@@ -446,7 +460,8 @@ class SlingAgent:
             return True
 
         if command == '/new':
-            self._save_memory(quiet = True)
+            self._save_memory(quiet = True, force = True)
+            self._save_throttle.reset()
             self.message = list(self.system)
             self.session_always_allow.clear()
             self.last_prompt_tokens = 0
@@ -609,7 +624,8 @@ class SlingAgent:
         except (OSError, ValueError) as e:
             print(C.err(('加载失败: ' if cfg.ui == 'zh' else 'cannot load: ') + str(e)))
             return True
-        self._save_memory(quiet = True)
+        self._save_memory(quiet = True, force = True)
+        self._save_throttle.reset()
         self.session_memory = path
         self.message = messages
         self.session_always_allow.clear()
@@ -664,11 +680,11 @@ class SlingAgent:
                     pending_exits = True
                     continue
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
-                self._save_memory(quiet = True)
+                self._save_memory(quiet = True, force = True)
                 break
             except EOFError:
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
-                self._save_memory(quiet = True)
+                self._save_memory(quiet = True, force = True)
                 break
 
             if not user_input.strip():
@@ -676,7 +692,7 @@ class SlingAgent:
 
             self._pending_cfg = None
             if user_input.strip().lower() in ['quit', 'exit', 'bye', '/quit', '/exit']:
-                self._save_memory()
+                self._save_memory(force = True)
                 print(C.ok('\n再见！' if cfg.ui == 'zh' else '\nBye!'))
                 break
 
