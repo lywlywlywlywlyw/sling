@@ -49,7 +49,10 @@ def run_agent(args) -> None:
     from sling.config import C as _C
     print(_C.dim(f'[sling]: profile = {cfg.profile}, model = {cfg.model_main}, work_space = {cfg.work_space}, guard = {cfg.guard_read}/{cfg.guard_write}, turns = {cfg.max_turns_main}, wall = {cfg.wall_budget}'))
 
-    result = agent.run_task(args.task, cfg = cfg)
+    if args.approve_all:
+        print(_C.warn('[--approve-all]: run_bash, run_sandbox and run_subagent run without asking'))
+
+    result = agent.run_task(args.task, cfg = cfg, approve_all = args.approve_all)
     agent.dump_run(result, args.task, args.telemetry_out, cfg = cfg)
     raise SystemExit(EXIT.get(result.outcome, 1))
 
@@ -80,6 +83,8 @@ def main() -> None:
     status.set_defaults(handler = run_account_command)
 
     parser.add_argument('--task', default = None, help = 'the todo task')
+    parser.add_argument('--approve-all', action = 'store_true',
+                        help = 'with --task: run tools that need approval without asking (default: refuse them)')
     parser.add_argument('--telemetry-out', default = None, help = 'the json path')
     parser.add_argument('--model', default = None,
                         help = 'override SLING_MODEL for this run, e.g. GLM-5.3-Flash')
@@ -93,6 +98,8 @@ def main() -> None:
                         help = 'force ANSI colors even when piped (also: FORCE_COLOR env)')
 
     arg = parser.parse_args()
+    if arg.approve_all and not arg.task:
+        parser.error('--approve-all only works together with --task')
     if arg.command in {'login', 'logout', 'status'}:
         raise SystemExit(arg.handler(arg))
     run_agent(arg)

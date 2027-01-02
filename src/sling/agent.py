@@ -10,7 +10,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.retry_request import retry_call
 from sling.compact import COMPACT
-from sling.tool.box import _ask_human, _always_allow, ToolExecution, _to_api_tool, _atomic_write, log_tool
+from sling.tool.box import _ask_human, _always_allow, _never_allow, ToolExecution, _to_api_tool, _atomic_write, log_tool
 from sling.tool.tag import OUTCOME, MARK
 from sling.tool.block import CLIP
 
@@ -373,14 +373,18 @@ class SlingAgent:
             err = err
         )
 
-    def run_task(self, task: str, cfg = CONFIG) -> Result:
+    def run_task(self, task: str, cfg = CONFIG, approve_all: bool = False) -> Result:
         self.message = list(self.system)
         client = OpenAI(
             api_key = cfg.api_key,
             base_url = cfg.base_url,
             max_retries = 0
         ) 
-        executer = ToolExecution(self.regis, _always_allow, cfg = cfg)
+        # nobody is there to answer a prompt, so silence is a no
+        executer = ToolExecution(self.regis, _always_allow if approve_all else _never_allow, cfg = cfg)
+        if not approve_all:
+            executer.refusal = ('this call needs approval and nobody can approve it in --task mode, '
+                                'do not retry it in another form, tell the user to rerun with --approve-all')
         self.message.append(
             {'role': 'user', 'content': task}
         )
