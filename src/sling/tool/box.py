@@ -511,6 +511,7 @@ class EditFileInput(BaseModel):
 
 def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
+    _refuse_mask(inp.old_string)
     _refuse_mask(inp.new_string)
     if not val_path.is_file():
         raise FileNotFoundError(f'[file not found]: no file at {val_path}')

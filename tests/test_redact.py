@@ -243,7 +243,8 @@ def config_file(agent):
 @pytest.mark.parametrize("name, arguments", [
     ("write_file", {"content": "debug: true\napi_key: [redacted]\n", "overwrite": True}),
     ("edit_file", {"old_string": "debug: false", "new_string": "debug: true\napi_key: [redacted]"}),
-], ids=["write_file", "edit_file"])
+    ("edit_file", {"old_string": "api_key: [redacted]", "new_string": "api_key: none"}),
+], ids=["write_file", "edit_file-new", "edit_file-old"])
 def test_marker_is_never_written_to_a_file(config_file, name, arguments):
     path, call = config_file
     before = path.read_text(encoding="utf-8")
@@ -255,5 +256,5 @@ def test_marker_is_never_written_to_a_file(config_file, name, arguments):
 
 def test_editing_around_a_masked_line_still_works(config_file):
     path, call = config_file
-    assert call("edit_file", old_string="debug: false", new_string="debug: true").ok
-    assert path.read_text(encoding="utf-8") == f"debug: true\napi_key: {KEY}\n"
+    assert call("edit_file", old_string="debug: false", new_string="debug: true  # task sketch").ok
+    assert path.read_text(encoding="utf-8") == f"debug: true  # task sketch\napi_key: {KEY}\n"
