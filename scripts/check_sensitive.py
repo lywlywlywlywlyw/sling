@@ -49,7 +49,7 @@ _GREP_PATTERN = "|".join((
     r"AKIA[A-Z0-9]{16}",
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----",
     r"/(Users|home)/[^/[:space:]\"'<>|]+",
-    r"[A-Za-z]:\\+Users\\+[^\\[:space:]\"'<>|]+",
+    r"[A-Za-z]:\\+[Uu][Ss][Ee][Rr][Ss]\\+[^\\[:space:]\"'<>|]+",
 ))
 
 CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -89,10 +89,21 @@ HOME_PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "Windows home directory path",
         re.compile(
             rf"(?<![A-Za-z0-9_])[A-Za-z]:\\{{1,2}}Users\\{{1,2}}"
-            rf"(?:({_USER_SEG}(?: {_USER_SEG})?)\\{{1,2}}|({_USER_SEG})(?=$|[\s\"'`<>|;:,()\[\]{{}}]))"
+            rf"(?:({_USER_SEG}(?: {_USER_SEG})?)\\{{1,2}}|({_USER_SEG})(?=$|[\s\"'`<>|;:,()\[\]{{}}]))",
+            re.IGNORECASE,
         ),
     ),
 )
+
+
+def _is_synthetic_user(username: str) -> bool:
+    if username.lower() in SYNTHETIC_USERS:
+        return True
+    if username.startswith("$"):
+        return True
+    if username.startswith("%") and username.endswith("%"):
+        return True
+    return username.startswith("<") and username.endswith(">")
 
 
 def _run_git(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[bytes]:
@@ -156,11 +167,11 @@ def scan_contents(cwd: Path | None = None) -> list[str]:
 
         for label, pattern in HOME_PATH_PATTERNS:
             for match in pattern.finditer(text):
-                raw_user = match.group(1) or match.group(2) or ""
-                username = raw_user.rstrip(".,;:!?)").lower()
-                if username and username not in SYNTHETIC_USERS:
-                    findings.append(f"{path}:{lineno}: {label}")
-                    break
+                raw_user = (match.group(1) or match.group(2) or "").rstrip(".,;:!?)")
+                if not raw_user or _is_synthetic_user(raw_user):
+                    continue
+                findings.append(f"{path}:{lineno}: {label}")
+                break
 
     return findings
 
