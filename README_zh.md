@@ -6,7 +6,6 @@
   </picture>
   <p>一个用约 3000 行 Python 写成的小型完整编码智能体（另有终端界面）。</p>
   <p>
-    <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10 章实战指南</a>
     · <a href="#安全模型">安全模型</a>
     · <a href="#写一个工具">写一个工具</a>
     · <a href="CONTRIBUTING.md">贡献指南</a>
@@ -222,10 +221,6 @@ agent = SlingAgent([*TOOLS, ToolDefinition(
 ```
 
 输入 schema 细节见 [Pydantic 模型文档](https://docs.pydantic.dev/latest/concepts/models/)。
-
-## 了解更多
-
-[10 章实战指南](https://lywlywlywlywlyw.github.io/blog/sling-guide/)用一个贯穿案例——一个小旅行助手——把 sling 的每一面走了一遍：agent 循环、四层权限、上下文压缩、会话与凭证、六段交接书摘要、子智能体、skills、bench 档、sandbox 边界，以及端点/凭证/重试的基础设施。每个能力都配真实截图。有中文和英文两个版本。
 
 ## 开发
 

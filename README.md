@@ -7,7 +7,6 @@
   <p>A small, complete coding agent in ~3,000 lines of Python (plus a TUI).</p>
   <p>
     <a href="README_zh.md">中文说明</a>
-    · <a href="https://lywlywlywlywlyw.github.io/blog/sling-guide/">10-chapter practical guide</a>
     · <a href="#safety-model">Safety model</a>
     · <a href="#writing-a-tool">Write a tool</a>
   </p>
@@ -272,15 +271,6 @@ agent = SlingAgent([*TOOLS, ToolDefinition(
 
 See [Pydantic models](https://docs.pydantic.dev/latest/concepts/models/) for
 input-schema details.
-
-## Learn more
-
-The [10-chapter practical guide](https://lywlywlywlywlyw.github.io/blog/sling-guide/)
-walks one running example — a mini travel assistant — through every face of
-sling: the agent loop, the four permission tiers, context compaction, sessions
-and credentials, six-section handover summaries, sub-agents, skills, the bench
-profile, sandbox boundaries, and endpoint/credential/retry infrastructure.
-Each capability comes with real screenshots. Available in Chinese and English.
 
 ## Development
 
