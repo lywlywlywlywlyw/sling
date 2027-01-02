@@ -7,6 +7,7 @@ from openai import OpenAI
 from sling.config import CONFIG
 from sling.config import C
 from sling.retry_request import retry_call
+from sling.tool.redact import redact
 
 class CompactContent:
     def __init__(self) -> None:
@@ -99,7 +100,7 @@ Be concise. Omit reasoning steps and intermediate attempts. Keep conclusions.
         cut = self._get_cut(message, cfg = cfg)
         if cut <= 1:
             return message
-        old = message[1:cut]
+        old = redact(message[1:cut])
         user_prompt = self._get_user(old, cfg = cfg)
         start = time.time()
         print(C.warn('[compact content]: compacting the content....'))
@@ -112,7 +113,7 @@ Be concise. Omit reasoning steps and intermediate attempts. Keep conclusions.
                         f.write(json.dumps({'ts': time.time(), 'removed': old}, ensure_ascii=False) + '\n')
                 except Exception as e:
                     print(C.err(f'[compact content]: history dump failed: {type(e).__name__}: {e}'))
-            message_new = self._compact_text(cut, response, message, cfg = cfg)
+            message_new = self._compact_text(cut, redact(response), message, cfg = cfg)
         except Exception as e:
             print(C.err(f'[compact content]: compact failed: {type(e).__name__}: {e}, skip this round'))
             # the context is over the limit and compaction did not happen:

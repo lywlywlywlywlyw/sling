@@ -1,5 +1,6 @@
 from sling.config import CONFIG
 from sling.config import C
+from sling.tool.redact import redact
 
 class TodoManager:
     def __init__(self) -> None:
@@ -30,6 +31,8 @@ class Clip:
         pass
 
     def clip(self, content: str, cfg = CONFIG) -> str:
+        # mask first: short output returns early, and a cut could split a key
+        content = redact(content)
         if len(content) < cfg.clip_limit:
             return content
         return content[:cfg.clip_limit] + f'\n.....clipped at {cfg.clip_limit} of {len(content)} chars'

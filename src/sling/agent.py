@@ -13,6 +13,7 @@ from sling.compact import COMPACT
 from sling.tool.box import _ask_human, _always_allow, _never_allow, ToolExecution, _to_api_tool, _atomic_write, log_tool
 from sling.tool.tag import OUTCOME, MARK
 from sling.tool.block import CLIP
+from sling.tool.redact import redact
 
 AGENTS_FILE = 'AGENTS.md'
 AGENTS_MAX_CHARS = 24000
@@ -102,7 +103,7 @@ class SlingAgent:
             return cfg.session_path
         try:
             if legacy.exists():
-                data = json.loads(legacy.read_text(encoding = 'utf-8'))
+                data = redact(json.loads(legacy.read_text(encoding = 'utf-8')))
                 if isinstance(data, list) and any(m.get('role') == 'user' for m in data):
                     data = {'version': 1, 'demo': False,
                             'title': next((m['content'][:64].replace(chr(10), ' ')
@@ -127,7 +128,7 @@ class SlingAgent:
             ans = input(C.prompt(prompt)).strip().lower()
             if ans in cfg.AGREE:
                 try:
-                    data = json.loads(Path(self.session_memory).read_text(errors = 'replace', encoding = 'utf-8'))
+                    data = redact(json.loads(Path(self.session_memory).read_text(errors = 'replace', encoding = 'utf-8')))
                 except (OSError, json.JSONDecodeError) as e:
                     if cfg.ui == 'zh':
                         print(C.err(f'[加载失败]: 无法读取会话记录: {e}，开始新对话'))
@@ -172,8 +173,8 @@ class SlingAgent:
                 first_user = next((m.get('content', '') for m in self.message
                                    if m.get('role') == 'user'), '')
                 if first_user:
-                    payload['title'] = str(first_user)[:64]
-            data = json.dumps(payload, indent = 2, ensure_ascii = False)
+                    payload['title'] = redact(str(first_user))[:64]
+            data = json.dumps(redact(payload), indent = 2, ensure_ascii = False)
             _atomic_write(Path(self.session_memory), data)
         except (TypeError, ValueError, OSError) as e:
             print(C.err(f'[save failed]: cannot save the memory: {e}'))
@@ -322,7 +323,7 @@ class SlingAgent:
                             )
                             # trace: arguments are model input, already small;
                             # clip the same way log_tool does for the console
-                            trace_args = tool_call.function.arguments
+                            trace_args = redact(tool_call.function.arguments)
                             if len(trace_args) > 200:
                                 trace_args = trace_args[:200] + '...[clipped]'
                             self.record_event('tool_call', tool = tool_call.function.name,
@@ -602,7 +603,7 @@ class SlingAgent:
     def _resume_session(self, path, cfg = CONFIG) -> bool:
         try:
             data = json.loads(path.read_text(encoding = 'utf-8'))
-            messages = data.get('messages', [])
+            messages = redact(data.get('messages', []))
             if not isinstance(messages, list):
                 raise ValueError('invalid session structure')
         except (OSError, ValueError) as e:
