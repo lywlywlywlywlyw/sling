@@ -42,8 +42,9 @@ uv sync --locked
 ## Before you open a pull request
 
 ```sh
-uv run --locked pytest tests/     # offline test suite
-uv run --locked ruff check src    # lint
+python3 scripts/check_sensitive.py  # scan committed files for secrets/paths
+uv run --locked pytest tests/       # offline test suite
+uv run --locked ruff check src      # lint
 ```
 
 Both must pass. CI runs the same checks on Python 3.12 and 3.13.
