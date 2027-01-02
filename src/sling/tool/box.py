@@ -21,7 +21,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.tool.path import validate_read, validate_write, is_denied, _resolve_file
 from sling.tool.block import TODO, CLIP, SUBAGENT
-from sling.tool.redact import MASK, redact
+from sling.tool.redact import MASK, contains_mask, count_masks, redact
 from sling.retry_request import retry_call
 from sling.tool.tag import TAG, MORE, LEVEL, HIT
 
@@ -485,16 +485,21 @@ class WriteFileInput(BaseModel):
     file_path: Nonblank = Field(description = 'the file path which you want to create and write')
     content: str = Field(description = 'the content which you want to write')
     overwrite: bool = Field(False, description = 'Set true only when you intend to replace the entire existing file. Requires having read the file in full first. Leave false to create a new file')
+    allow_redacted: bool = Field(False, description = 'Set true only when the user explicitly asks to write literal [redacted] text (for example in documentation); never use it to write back a masked secret')
 
-def _refuse_mask(text: str) -> None:
+def _refuse_mask(text: str, *, shell: bool = False) -> None:
     # the model only sees the mask, so writing it back would destroy the real secret
-    if MASK in text:
+    if contains_mask(text, shell=shell):
+        if shell:
+            raise ValueError(f'[redacted marker]: the command contains {MASK}, which stands for a hidden secret, so nothing was run. '
+                             'Do not pass the marker to shell commands')
         raise ValueError(f'[redacted marker]: the text contains {MASK}, which stands for a hidden secret, so nothing was written. '
                          'Use edit_file on the lines around masked values and do not write the marker back')
 
 def write_file(inp: WriteFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
-    _refuse_mask(inp.content)
+    if not inp.allow_redacted:
+        _refuse_mask(inp.content)
     existed = val_path.is_file()
     _atomic_write(val_path, inp.content)
     n = len(_split_lines(inp.content))
@@ -507,6 +512,7 @@ class EditFileInput(BaseModel):
     old_string: str = Field(description = 'The exact text to replace. Must appear in the file verbatim, including indentation. Do not include the line-number prefixes shown by read_file')
     new_string: str = Field(description = 'The replacement text. Do not include line-number prefixes.')
     replace_all: bool = Field(False, description = 'depend on whether you want to replace all the old content into new content (in case the old content appears couple times)')
+    allow_redacted: bool = Field(False, description = 'Set true only when the user explicitly asks to write literal [redacted] text (for example in documentation); never use it to write back a masked secret')
 
     @model_validator(mode = 'after')
     def test_content(self):
@@ -516,8 +522,9 @@ class EditFileInput(BaseModel):
 
 def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     val_path = validate_write(Path(inp.file_path), cfg = cfg)
-    _refuse_mask(inp.old_string)
-    _refuse_mask(inp.new_string)
+    if not inp.allow_redacted:
+        _refuse_mask(inp.old_string)
+        _refuse_mask(inp.new_string)
     if not val_path.is_file():
         raise FileNotFoundError(f'[file not found]: no file at {val_path}')
 
@@ -550,6 +557,9 @@ def edit_file(inp: EditFileInput, cfg = CONFIG) -> str:
     hits = content.count(old) if inp.replace_all else 1
 
     content_new = content.replace(old, inp.new_string) if inp.replace_all else content.replace(old, inp.new_string, 1)
+    if not inp.allow_redacted and count_masks(content_new) > count_masks(content):
+        raise ValueError(f'[redacted marker]: this edit would assemble {MASK}, which stands for a hidden secret, so nothing was written. '
+                         'Use edit_file on the lines around masked values and do not write the marker back')
     _atomic_write(val_path, content_new)
 
     total_new = len(_split_lines(content_new))
@@ -571,6 +581,7 @@ class RunBashInput(BaseModel):
     command: Nonblank = Field(description = 'the command used to operate the terminal')
 
 def run_bash(inp: RunBashInput, cfg = CONFIG) -> str:
+    _refuse_mask(inp.command, shell=True)
     try:
         result = subprocess.run(
             inp.command,

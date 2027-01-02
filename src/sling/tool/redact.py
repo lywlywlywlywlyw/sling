@@ -48,3 +48,29 @@ def redact(value):
     if isinstance(value, dict):
         return {key: redact(item) for key, item in value.items()}
     return value
+
+
+_ESCAPE = re.compile(r'\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2}))')
+_INVISIBLE = re.compile(r'[\u200b-\u200d\ufeff\u00ad]')
+_SHELL_CONCAT = re.compile(r'""|\'\'')
+_SHELL_BS = re.compile(r'\\([\[\]A-Za-z])')
+
+
+def _normalize_for_mask(text: str, *, shell: bool = False) -> str:
+    """Normalize escapes, invisible chars, and shell concatenation before mask matching."""
+    text = _ESCAPE.sub(lambda m: chr(int(m.group(1) or m.group(2), 16)), text)
+    text = _INVISIBLE.sub('', text)
+    if shell:
+        text = _SHELL_CONCAT.sub('', text)
+        text = _SHELL_BS.sub(r'\1', text)
+    return text
+
+
+def count_masks(text: str, *, shell: bool = False) -> int:
+    """Count occurrences of MASK in text after normalizing common obfuscations."""
+    return _normalize_for_mask(text, shell=shell).count(MASK)
+
+
+def contains_mask(text: str, *, shell: bool = False) -> bool:
+    """Return True if text contains MASK after normalizing common obfuscations."""
+    return count_masks(text, shell=shell) > 0
