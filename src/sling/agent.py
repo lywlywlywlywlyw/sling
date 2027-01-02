@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 
@@ -17,6 +18,51 @@ from sling.tool.redact import redact
 
 AGENTS_FILE = 'AGENTS.md'
 AGENTS_MAX_CHARS = 24000
+
+# one line a person can act on when the prompt no longer fits the window
+CONTEXT_LIMIT_LINE = (
+    "[context limit]: the conversation exceeded the model's context window - "
+    "lower SLING_COMPACT_LIMIT, use /new, or finish the task soon"
+)
+# error payloads meaning "the prompt itself is over the window" -- the one
+# 400 that compaction can fix, as opposed to a malformed request
+CONTEXT_ERROR_MARKERS = (
+    'context_length_exceeded',            # OpenAI / DeepSeek error code
+    'context length',                     # "maximum context length is N tokens"
+    'context window',
+    'too many tokens',
+    'reduce the length of the messages',  # OpenAI / DeepSeek hint
+    'prompt is too long',
+)
+# some providers name the real window in that error; with it the compaction
+# threshold can be lowered to fit instead of trusting the configured value
+CONTEXT_WINDOW_PATTERNS = (
+    re.compile(r'maximum context length is (\d+)', re.I),
+    re.compile(r'with (\d+) maximum context length', re.I),
+    re.compile(r'context window (?:is |of )?(\d+)', re.I),
+)
+
+
+def is_context_limit_error(error: Exception) -> bool:
+    """True when the provider rejected the request with a 400 because the
+    prompt no longer fits the model's context window."""
+    if getattr(error, 'status_code', None) != 400:
+        return False
+    text = ' '.join(str(part) for part in (getattr(error, 'code', ''),
+                                            getattr(error, 'body', ''),
+                                            error)).lower()
+    return any(marker in text for marker in CONTEXT_ERROR_MARKERS)
+
+
+def context_window(error: Exception) -> int|None:
+    """The window size a context-length error names, or None when the
+    provider does not state one (most of them do not)."""
+    text = ' '.join(str(part) for part in (getattr(error, 'body', ''), error))
+    for pattern in CONTEXT_WINDOW_PATTERNS:
+        found = pattern.search(text)
+        if found:
+            return int(found.group(1))
+    return None
 
 
 def load_agents_file(cfg = CONFIG) -> str:
@@ -76,6 +122,9 @@ class SlingAgent:
         self.last_usage = None
         self.last_reasoning = ''
         self._pending_cfg = None
+        # the model's real context window, known only once a context-length
+        # error has named it (None until then)
+        self.model_window: int|None = None
         # tools approved with "always" at the prompt: lives on the agent, not
         # on a per-turn ToolExecution, so it survives across REPL turns
         self.session_always_allow: set[str] = set()
@@ -92,6 +141,32 @@ class SlingAgent:
         self.events.append(event)
         if len(self.events) > MAX_EVENTS:
             del self.events[:len(self.events) - MAX_EVENTS]
+        return
+
+    def compact_limit(self, cfg = CONFIG) -> int:
+        """Prompt-token threshold that triggers compaction: the configured
+        value, lowered when the provider's own error showed a smaller real
+        window than the config assumes (80% leaves room for the reply)."""
+        if not self.model_window:
+            return cfg.compact_limit
+        return max(1, min(cfg.compact_limit, int(self.model_window * 0.8)))
+
+    def tighten_compact_limit(self, error: Exception) -> int:
+        """A context-length 400 is the provider stating the real window. Keep
+        the threshold below it from now on, so compaction fires before the
+        next prompt overflows instead of dying on the same 400 again.
+        Returns the window it learned, or 0 when the provider named none."""
+        window = context_window(error)
+        if window is not None:
+            self.model_window = window
+        return window or 0
+
+    def _compact_now(self, client: OpenAI, cfg = CONFIG) -> None:
+        """Compact the history in place and reset the prompt-token counter."""
+        self.message = COMPACT.compact_content(client, self.message, self.session_memory, cfg = cfg)
+        self._save_memory(quiet=True)
+        self.last_prompt_tokens = 0
+        self.record_event('compact')
         return
 
     def _migrate_legacy_memory(self, cfg = CONFIG):
@@ -265,6 +340,7 @@ class SlingAgent:
         err = ''
         by_tag = {}
         by_tool = {}
+        recovered = False
         try:
             for turn in range(cfg.max_turns_main):
                 if cfg.wall_budget is not None and time.time() -start >= cfg.wall_budget:
@@ -273,12 +349,28 @@ class SlingAgent:
                     break
                 turns += 1
                 self.printed = ''
-                if self.last_prompt_tokens >= cfg.compact_limit:
-                    self.message = COMPACT.compact_content(client, self.message, self.session_memory, cfg = cfg)
-                    self._save_memory(quiet=True)
-                    self.last_prompt_tokens = 0
-                    self.record_event('compact')
-                response, truncated = retry_call(lambda: self._request_agent(client, cfg = cfg), cfg = cfg)
+                limit = self.compact_limit(cfg = cfg)
+                if self.last_prompt_tokens >= limit:
+                    self._compact_now(client, cfg = cfg)
+                try:
+                    response, truncated = retry_call(lambda: self._request_agent(client, cfg = cfg), cfg = cfg)
+                except Exception as e:
+                    # a context-length 400 is the prompt being over the real
+                    # window: compact now and retry this turn once rather than
+                    # ending the run on the provider's raw error body
+                    if not is_context_limit_error(e) or recovered:
+                        raise
+                    recovered = True
+                    window = self.tighten_compact_limit(e)
+                    if window:
+                        notice = (f'[context limit]: the prompt exceeded the {window}-token window - '
+                                  f'compacting at {self.compact_limit(cfg = cfg)} and retrying this turn')
+                    else:
+                        notice = ("[context limit]: the prompt exceeded the model's context window - "
+                                  'compacting and retrying this turn')
+                    print(C.warn(notice))
+                    self._compact_now(client, cfg = cfg)
+                    response, truncated = retry_call(lambda: self._request_agent(client, cfg = cfg), cfg = cfg)
                 if truncated is not None:
                     note = ('\n\n[Your previous response was cut off at the output token limit. Be more concise, or take an action instead of continuing to reason.]')
                     self.message.append({
@@ -291,7 +383,7 @@ class SlingAgent:
                         last_prompt = self.last_prompt_tokens
                         prompt_total += self.last_prompt_tokens
                         completion_total += getattr(com_degree, 'completion_tokens', 0) or 0
-                    print(C.dim(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {getattr(com_degree, 'completion_tokens', 0)} [TRUNCATED]'))
+                    print(C.dim(f'\n[ctx]: {last_prompt} / {limit} tokens, out {getattr(com_degree, 'completion_tokens', 0)} [TRUNCATED]'))
                     self._save_memory(quiet=True)
                     continue
                 if response.usage:
@@ -299,7 +391,7 @@ class SlingAgent:
                     last_prompt = response.usage.prompt_tokens
                     prompt_total += response.usage.prompt_tokens
                     completion_total += response.usage.completion_tokens
-                    print(C.dim(f'\n[ctx]: {last_prompt} / {cfg.compact_limit} tokens, out {response.usage.completion_tokens}'))
+                    print(C.dim(f'\n[ctx]: {last_prompt} / {limit} tokens, out {response.usage.completion_tokens}'))
                 message = response.choices[0].message
                 if message.tool_calls:
                     print()
@@ -351,12 +443,19 @@ class SlingAgent:
             self.record_event('run_end', outcome = outcome)
             self._save_memory(quiet=True)
         except Exception as e:
-            outcome = OUTCOME.ERROR
-            err = f'{type(e).__name__}:{e}'
-            print(C.err(f'[run failed]: agent run failed: {err}'))
+            if is_context_limit_error(e):
+                # still over the window after the one recovery try: one
+                # actionable line, not the provider's raw error body
+                outcome = OUTCOME.CONTEXT_LIMIT
+                err = CONTEXT_LIMIT_LINE
+                print(C.err(err))
+            else:
+                outcome = OUTCOME.ERROR
+                err = f'{type(e).__name__}:{e}'
+                print(C.err(f'[run failed]: agent run failed: {err}'))
             self.record_event('run_end', outcome = outcome, err = err)
             self._save_memory(quiet=True)
-        if outcome != OUTCOME.ERROR or not err:
+        if not err:
             self.record_event('run_end', outcome = outcome, turns = turns, calls = calls,
                               prompt_total = prompt_total, completion_total = completion_total,
                               wall = round(time.time() - start, 2))
@@ -640,6 +739,7 @@ class SlingAgent:
         new_cfg = config_mod.rebind_config(cli_model = name,
                                            cli_provider = cfg.provider)
         object.__setattr__(new_cfg, 'ui', cfg.ui)
+        self.model_window = None  # the new model has its own window
         print(C.ok(f'model -> {new_cfg.model_main}'))
         return new_cfg
 

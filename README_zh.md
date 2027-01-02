@@ -101,7 +101,7 @@ sling 读取的全部环境变量（来自 `src/sling/config.py`），也可以�
 | `SLING_PROFILE` | 设为 `bench` 启用无人值守评测档（见安全模型） | `bench` |
 | `SLING_MAX_TOKENS_MAIN` | 主 agent 最大输出 token 数（正整数） | `100000` |
 | `SLING_MAX_TOKENS_SUB` | 子代理最大输出 token 数（正整数） | `50000` |
-| `SLING_COMPACT_LIMIT` | 触发上下文压缩的 prompt token 阈值（正整数） | `64000` |
+| `SLING_COMPACT_LIMIT` | 触发上下文压缩的 prompt token 阈值（正整数），必须小于模型的上下文窗口；若 prompt 仍超出窗口，sling 会从 provider 的报错中读出真实窗口并压到其以下 | `64000` |
 | `SLING_NO_COLOR` / `NO_COLOR` | 关闭 ANSI 颜色（任意值）；等同于 `--no-color` | `1` |
 | `FORCE_COLOR` | 即使输出被管道也强制 ANSI 颜色；等同于 `--color` | `1` |
 

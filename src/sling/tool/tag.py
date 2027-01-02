@@ -27,6 +27,7 @@ class Outcome:
     ERROR: str = 'error'
     EXHAUSTED: str = 'exhausted'
     TIMEOUT: str = 'timeout'
+    CONTEXT_LIMIT: str = 'context_limit'
 
 TAG = Tag()
 LEVEL = Level()
