@@ -28,6 +28,7 @@ SYNTHETIC_USERS = frozenset({
     "placeholder",
     "testuser",
     "dummy",
+    "你",
 })
 
 FILENAME_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -40,15 +41,15 @@ FILENAME_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("session file", re.compile(r"(?:^|/)sess_[^/]*\.json$", re.IGNORECASE)),
 )
 
-# Coarse POSIX ERE passed to `git grep --cached -I -n -E` as a fast pre-filter.
+# Coarse POSIX ERE passed to `git grep --cached --no-color --text -n -z -E`.
 _GREP_PATTERN = "|".join((
     r"sk-[A-Za-z0-9_-]{20,}",
     r"ghp_[A-Za-z0-9]{26,}",
     r"github_pat_[A-Za-z0-9_]{28,}",
     r"AKIA[A-Z0-9]{16}",
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----",
-    r"/(Users|home)/[A-Za-z0-9._-]+/",
-    r"[A-Za-z]:\\+Users\\+[A-Za-z0-9._-]+\\+",
+    r"/(Users|home)/[^/[:space:]\"'<>|]+",
+    r"[A-Za-z]:\\+Users\\+[^\\[:space:]\"'<>|]+",
 ))
 
 CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -74,26 +75,31 @@ CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
+_USER_SEG = r"[^\s/\\\"'`<>|;:,()\[\]{}]+"
+
 HOME_PATH_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "home directory path",
-        re.compile(r"(?<![A-Za-z0-9_])/(?:Users|home)/([A-Za-z0-9._-]+)/"),
+        re.compile(
+            rf"(?<![A-Za-z0-9_])/(?:Users|home)/"
+            rf"(?:({_USER_SEG}(?: {_USER_SEG})?)/|({_USER_SEG})(?=$|[\s\"'`<>|;:,()\[\]{{}}]))"
+        ),
     ),
     (
         "Windows home directory path",
-        re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:\\{1,2}Users\\{1,2}([A-Za-z0-9._-]+)\\{1,2}"),
+        re.compile(
+            rf"(?<![A-Za-z0-9_])[A-Za-z]:\\{{1,2}}Users\\{{1,2}}"
+            rf"(?:({_USER_SEG}(?: {_USER_SEG})?)\\{{1,2}}|({_USER_SEG})(?=$|[\s\"'`<>|;:,()\[\]{{}}]))"
+        ),
     ),
 )
 
 
-def _run_git(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+def _run_git(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(
         ["git", *args],
         cwd=cwd,
         capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
         check=False,
     )
 
@@ -101,8 +107,13 @@ def _run_git(args: list[str], cwd: Path | None = None) -> subprocess.CompletedPr
 def list_indexed_files(cwd: Path | None = None) -> list[str]:
     proc = _run_git(["ls-files", "-z"], cwd=cwd)
     if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or "git ls-files failed")
-    return [path for path in proc.stdout.split("\0") if path]
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(err or "git ls-files failed")
+    return [
+        raw.decode("utf-8", errors="replace")
+        for raw in proc.stdout.split(b"\x00")
+        if raw
+    ]
 
 
 def scan_filenames(files: list[str]) -> list[str]:
@@ -118,18 +129,26 @@ def scan_filenames(files: list[str]) -> list[str]:
 
 
 def scan_contents(cwd: Path | None = None) -> list[str]:
-    proc = _run_git(["grep", "--cached", "-I", "-n", "-E", _GREP_PATTERN], cwd=cwd)
+    proc = _run_git(
+        ["grep", "--cached", "--no-color", "--text", "-n", "-z", "-E", _GREP_PATTERN],
+        cwd=cwd,
+    )
     if proc.returncode == 1 and not proc.stdout:
         return []
     if proc.returncode not in (0, 1):
-        raise RuntimeError(proc.stderr.strip() or "git grep failed")
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(err or "git grep failed")
 
     findings: list[str] = []
-    for raw_line in proc.stdout.splitlines():
-        parts = raw_line.split(":", 2)
+    for raw_record in proc.stdout.split(b"\n"):
+        if not raw_record:
+            continue
+        parts = raw_record.split(b"\x00", 2)
         if len(parts) != 3:
             continue
-        path, lineno, text = parts
+        path = parts[0].decode("utf-8", errors="replace")
+        lineno = parts[1].decode("ascii", errors="replace")
+        text = parts[2].decode("utf-8", errors="replace")
 
         for label, pattern in CONTENT_PATTERNS:
             if pattern.search(text):
@@ -137,7 +156,9 @@ def scan_contents(cwd: Path | None = None) -> list[str]:
 
         for label, pattern in HOME_PATH_PATTERNS:
             for match in pattern.finditer(text):
-                if match.group(1).lower() not in SYNTHETIC_USERS:
+                raw_user = match.group(1) or match.group(2) or ""
+                username = raw_user.rstrip(".,;:!?)").lower()
+                if username and username not in SYNTHETIC_USERS:
                     findings.append(f"{path}:{lineno}: {label}")
                     break
 

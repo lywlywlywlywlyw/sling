@@ -30,10 +30,13 @@ def _init_repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _stage_file(repo: Path, relpath: str, content: str = "hello\n") -> None:
+def _stage_file(repo: Path, relpath: str, content: str | bytes = "hello\n") -> None:
     target = repo / relpath
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
+    if isinstance(content, bytes):
+        target.write_bytes(content)
+    else:
+        target.write_text(content, encoding="utf-8")
     subprocess.run(["git", "add", relpath], cwd=repo, check=True)
 
 
@@ -111,6 +114,10 @@ def test_allowlisted_repo_files_are_not_flagged(tmp_path: Path):
         "-----" + "BEGIN PRIVATE KEY-----",
         "/" + "Users" + "/jdoe/projects/sling",
         "/" + "home" + "/jdoe/projects/sling",
+        "HOME=" + "/" + "home" + "/jdoe",
+        "HOME=" + "C:" + "\\Users" + "\\jdoe",
+        "/" + "home" + "/张三/project",
+        "C:" + "\\Users" + "\\Jane Doe\\project",
         "C:" + "\\Users" + "\\jdoe\\projects\\sling",
         "C:" + "\\\\Users" + "\\\\jdoe\\\\projects",
     ],
@@ -123,6 +130,55 @@ def test_sensitive_content_patterns_are_flagged(tmp_path: Path, secret: str):
 
     assert len(findings) == 1
     assert findings[0].startswith("fixture.txt:2:")
+
+
+def test_color_grep_always_does_not_hide_findings(tmp_path: Path):
+    repo = _init_repo(tmp_path)
+    subprocess.run(["git", "config", "color.grep", "always"], cwd=repo, check=True)
+    token = "sk-" + "test1234567890abcdef"
+    _stage_file(repo, "fixture.txt", f"API_KEY={token}\n")
+
+    _, findings = check_sensitive.scan_repo(cwd=repo)
+
+    assert len(findings) == 1
+    assert findings[0].startswith("fixture.txt:1:")
+
+
+def test_filename_with_colon_preserves_line_number(tmp_path: Path):
+    repo = _init_repo(tmp_path)
+    token = "sk-" + "test1234567890abcdef"
+    _stage_file(repo, "notes:v1.txt", f"header\nAPI_KEY={token}\n")
+
+    _, findings = check_sensitive.scan_repo(cwd=repo)
+
+    assert len(findings) == 1
+    assert findings[0].startswith("notes:v1.txt:2:")
+
+
+@pytest.mark.parametrize("sep", ["\u2028", "\r"])
+def test_unicode_line_separator_and_cr_preserve_record_boundary(tmp_path: Path, sep: str):
+    repo = _init_repo(tmp_path)
+    token = "sk-" + "test1234567890abcdef"
+    payload = f"value={sep}{token}\n".encode("utf-8")
+    _stage_file(repo, "fixture.txt", payload)
+
+    _, findings = check_sensitive.scan_repo(cwd=repo)
+
+    assert len(findings) == 1
+    assert findings[0].startswith("fixture.txt:1:")
+
+
+def test_binary_classified_files_are_still_scanned(tmp_path: Path):
+    repo = _init_repo(tmp_path)
+    token = "sk-" + "test1234567890abcdef"
+    _stage_file(repo, "nul_blob.txt", b"prefix\x00" + f"API_KEY={token}\n".encode("utf-8"))
+    _stage_file(repo, ".gitattributes", "marked_bin.txt binary\n")
+    _stage_file(repo, "marked_bin.txt", f"API_KEY={token}\n")
+
+    _, findings = check_sensitive.scan_repo(cwd=repo)
+
+    assert any(item.startswith("nul_blob.txt:1:") for item in findings)
+    assert any(item.startswith("marked_bin.txt:1:") for item in findings)
 
 
 def test_removing_sensitive_fixture_makes_check_pass(tmp_path: Path):
@@ -146,7 +202,9 @@ def test_removing_sensitive_fixture_makes_check_pass(tmp_path: Path):
         "/" + "Users" + "/example/project",
         "/" + "Users" + "/username/project",
         "/" + "home" + "/user/project",
+        "See " + "/" + "home" + "/user.",
         "C:" + "\\Users" + "\\yourname\\project",
+        "C:" + "\\Users" + "\\你\\.sling\\credentials.json",
         "-----" + "BEGIN CERTIFICATE-----",
     ],
 )
