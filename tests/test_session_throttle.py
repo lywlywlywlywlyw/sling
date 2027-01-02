@@ -75,6 +75,10 @@ def test_throttle_policy_with_fake_clock():
 def test_long_session_writes_are_bounded(agent, counted_writes):
     """200 tool calls x 80k results: old code wrote 200 times / ~1.6 GB."""
     a, cfg, tmp = agent
+    # fixed clock: the exact write-count assertions must not depend on
+    # how fast the machine runs the loop
+    now = [1000.0]
+    a._save_throttle = SaveThrottle(interval=2.0, clock=lambda: now[0])
     a.message.append({"role": "user", "content": "long task"})
     for i in range(200):
         a.message.append({"role": "tool", "tool_call_id": f"c{i}",

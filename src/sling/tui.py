@@ -772,7 +772,7 @@ class SlingApp(App):
         else:
             await self.action_new_session()
         self.set_interval(0.1, self.refresh_live)
-        self.set_interval(SAVE_INTERVAL, self._save_session_tick)
+        self.set_interval(SAVE_INTERVAL / 4, self._save_session_tick)
         self.fit_layout(self.size.width)
         self.query_one("#prompt", Input).focus()
 
@@ -833,7 +833,7 @@ class SlingApp(App):
 
     def save_session(self, force: bool = True) -> None:
         # explicit calls are turn-end / switch / exit flushes and always
-        # write; only the periodic tick is throttled
+        # write; the periodic tick and history updates are throttled
         if self.session_path and self._save_throttle.due(force=force):
             try:
                 atomic_json(self.session_path, redact(self.session))
@@ -1187,7 +1187,9 @@ class SlingApp(App):
         elif kind == "history":
             self.session.update(messages=event["messages"], tokens=event.get("tokens", 0))
             self.dirty = True
-            self.save_session()
+            # per-tool-call update: throttled like the periodic tick;
+            # turn completion / switch / quit still force-flush
+            self.save_session(force=False)
         elif kind == "usage":
             self.prompt_tokens = event["prompt"]
             self.output_tokens += event["completion"]

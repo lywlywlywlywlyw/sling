@@ -8,9 +8,13 @@ once per ``SAVE_INTERVAL`` seconds -- unless the caller forces one at a
 point where losing the tail would hurt (turn end, compaction, exit,
 switching sessions).
 
-The trade-off is explicit: a crash can lose up to one interval of
-not-yet-flushed messages.  Completed turns are never in that window,
-because turn end always forces a flush.
+The trade-off is explicit: a crash can lose the not-yet-flushed tail
+of the current turn.  While tool calls keep arriving that tail spans
+at most about one interval, because each call re-checks the throttle;
+but there is no background timer, so a single long-running call (or a
+stalled model request) can leave a longer unflushed window.  Completed
+turns are never in that window, because turn end always forces a
+flush.
 """
 import time
 
