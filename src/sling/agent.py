@@ -343,7 +343,7 @@ class SlingAgent:
             else:
                 outcome = OUTCOME.EXHAUSTED
                 self._save_memory(quiet=True)
-                print(C.warn('[agent done]: the agnet run out of the turn for the actions'))
+                print(C.warn('[agent done]: the agent run out of the turn for the actions'))
         except KeyboardInterrupt:
             outcome = OUTCOME.INTERRUPTED
             print(C.warn('[interrupted]: the action was interrupted'))

@@ -54,8 +54,8 @@ _BASH_DENY = (
 _BASH_OUTSIDE_CWD = (
     r'(^|[\s"\'])[A-Za-z]:[\\/]',  # Windows drive path, e.g. C:\ or C:/
     r'(^|\s)/[A-Za-z]:',           # POSIX-style /C: drive path
-    r'(^|\s)~',                    # tilde home
-    r'(^|\s)\.\.(/|\\|$|\s)',      # parent traversal
+    r'(^|[\s"\'])~',               # tilde home, quoted or not
+    r'(^|[\s"\'])\.\.(/|\\|$|[\s"\'])',  # parent traversal, quoted or not
     r'(^|\s|;|&&|\|\|)cd(\s|$)',   # explicit cd
     r'\$\{?HOME\b', r'\$\{?USERPROFILE\b',
     r'%USERPROFILE%|%HOMEPATH%',   # cmd.exe env-var home references

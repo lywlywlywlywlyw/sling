@@ -790,7 +790,7 @@ completed the task by giving the summary and analyzing report
             # bare None become the literal string "null" in the main context
             return '[subagent]: the subagent finished without a textual report'
     else:
-        return f'[agent done]: the agent run out of the turns for the actions, the task is incompleted'
+        return f'[agent done]: the agent run out of the turns for the actions, the task is incomplete'
     
 
 @dataclass(frozen = True)

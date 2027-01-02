@@ -14,6 +14,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from types import SimpleNamespace
 import platform
+import re
 
 from rich.text import Text
 from textual.app import App, ComposeResult
@@ -34,6 +35,18 @@ STORE = Path.home() / ".sling" / "sessions"
 LOGO = "  ╲ ╱\n   ●\n   │\n     "
 
 IS_WINDOWS = platform.system() == "Windows"
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def is_ctx_line(text: str) -> bool:
+    """True for the agent's [ctx]: stats lines, whatever wraps them.
+
+    agent.py prints these via C.dim, so with colors on they arrive wrapped in
+    ANSI escapes, and the line always carries a leading newline (the print
+    format starts with \n). A bare startswith("[ctx]:") missed every shape.
+    """
+    return _ANSI_RE.sub("", text).lstrip("\r\n \t").startswith("[ctx]:")
 
 
 class MarkdownStreamBlock(Static):
@@ -136,7 +149,7 @@ def agent_worker() -> None:
 
     class Output(io.TextIOBase):
         def write(self, text: str) -> int:
-            if text and not text.startswith("[ctx]:"):
+            if text and not is_ctx_line(text):
                 emit("text", text=text)
             return len(text)
 
