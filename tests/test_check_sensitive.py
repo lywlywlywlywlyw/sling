@@ -8,6 +8,7 @@ file itself does not trip the scanner.
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -145,6 +146,18 @@ def test_color_grep_always_does_not_hide_findings(tmp_path: Path):
     assert findings[0].startswith("fixture.txt:1:")
 
 
+def test_filename_preserves_line_number(tmp_path: Path):
+    repo = _init_repo(tmp_path)
+    token = "sk-" + "test1234567890abcdef"
+    _stage_file(repo, "notes_v1.txt", f"header\nAPI_KEY={token}\n")
+
+    _, findings = check_sensitive.scan_repo(cwd=repo)
+
+    assert len(findings) == 1
+    assert findings[0].startswith("notes_v1.txt:2:")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows forbids ':' in filenames")
 def test_filename_with_colon_preserves_line_number(tmp_path: Path):
     repo = _init_repo(tmp_path)
     token = "sk-" + "test1234567890abcdef"
