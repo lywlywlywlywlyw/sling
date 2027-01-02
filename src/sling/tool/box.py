@@ -133,7 +133,12 @@ def _ask_human(tool_call, cfg = CONFIG, executor: 'ToolExecution|None' = None) -
     else:
         prompt = (f'\nthe agent will use the tool: {tool_call.function.name}: {preview}'
                   f'\nALLOW or Not(yes / always / no) -> ')
-    ans = input(C.prompt(prompt)).strip().lower()
+    try:
+        ans = input(C.prompt(prompt)).strip().lower()
+    except EOFError:
+        # stdin closed (piped input, finished script): nobody can approve,
+        # so deny quietly rather than crash the turn with a traceback
+        return False
     if ans in ('always', 'a') and executor is not None:
         executor.always_allow.add(tool_call.function.name)
         # the REPL creates a fresh ToolExecution per turn; mirror the grant
@@ -590,7 +595,7 @@ def run_bash(inp: RunBashInput, cfg = CONFIG) -> str:
     content = redact('\n'.join(part)) if part else 'no result'
     if len(content) >= cfg.bash_limit:
         origin = len(content)
-        content = content[:cfg.bash_limit] + f'\n[.....truncated at {cfg.bash_limit} of {origin}, , Narrow the command (grep/head/tail) or redirect to a file and read it with offset/limit]'  
+        content = content[:cfg.bash_limit] + f'\n[.....truncated at {cfg.bash_limit} of {origin}. Narrow the command (grep/head/tail) or redirect to a file and read it with offset/limit]'  
     return content  
 
 class RunSandboxInput(BaseModel):

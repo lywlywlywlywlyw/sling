@@ -127,7 +127,12 @@ class SlingAgent:
         if Path(self.session_memory).exists():
             prompt = ('\n发现历史会话，继续上次的对话吗？(yes/no) -> ' if cfg.ui == 'zh'
                       else '\nFound the memory, want to continue the conversation?(yes/no) -> ')
-            ans = input(C.prompt(prompt)).strip().lower()
+            try:
+                ans = input(C.prompt(prompt)).strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                # piped stdin or Ctrl+C at the continue prompt: decline and
+                # start fresh instead of crashing the REPL with a traceback
+                ans = 'no'
             if ans in cfg.AGREE:
                 try:
                     data = redact(json.loads(Path(self.session_memory).read_text(errors = 'replace', encoding = 'utf-8')))
@@ -148,6 +153,7 @@ class SlingAgent:
             print(C.dim(('已保留原会话，本次为全新对话。' if cfg.ui == 'zh'
                          else 'Keeping the old session; this run starts fresh.')))
             self.session_memory = self._fresh_session_path(cfg = cfg)
+            self.events = []
         return self.message
 
     def _save_memory(self, quiet: bool = False,  cfg = CONFIG, force: bool = False) -> None:
@@ -282,7 +288,7 @@ class SlingAgent:
             for turn in range(cfg.max_turns_main):
                 if cfg.wall_budget is not None and time.time() -start >= cfg.wall_budget:
                     outcome = OUTCOME.TIMEOUT
-                    print(f'[timeout]: agent run out of the time in the task')
+                    print(C.warn('[timeout]: agent run out of the time in the task'))
                     break
                 turns += 1
                 self.printed = ''
@@ -630,6 +636,10 @@ class SlingAgent:
         self.message = messages
         self.session_always_allow.clear()
         self.last_prompt_tokens = data.get('tokens', 0) or 0
+        # the trace belongs to the resumed session; keeping the previous
+        # session's events here would make /trace show a foreign history
+        events = data.get('events')
+        self.events = events if isinstance(events, list) else []
         print(C.ok(('已切换到会话 ' if cfg.ui == 'zh' else 'resumed session ')
                    + self._session_title(path)))
         return True
@@ -656,6 +666,9 @@ class SlingAgent:
         new_cfg = config_mod.rebind_config(cli_model = name,
                                            cli_provider = cfg.provider)
         object.__setattr__(new_cfg, 'ui', cfg.ui)
+        # CLI color flags (--color / --no-color) live on the instance, not in
+        # the environment; carry them over or /model silently re-enables color
+        object.__setattr__(new_cfg, 'color', cfg.color)
         print(C.ok(f'model -> {new_cfg.model_main}'))
         return new_cfg
 
@@ -689,6 +702,8 @@ class SlingAgent:
 
             if not user_input.strip():
                 continue
+            # any accepted input ends the "press Ctrl+C again" window
+            pending_exits = False
 
             self._pending_cfg = None
             if user_input.strip().lower() in ['quit', 'exit', 'bye', '/quit', '/exit']:
@@ -706,7 +721,6 @@ class SlingAgent:
             self.message.append(
                 {'role': 'user', 'content': user_input}
             )
-            pending_exits = False
             executer = ToolExecution(self.regis, _ask_human, cfg = cfg)
             # "always" grants from earlier turns keep approving silently
             executer.always_allow = set(self.session_always_allow)
