@@ -182,7 +182,7 @@ sling is a compact (~3,000-line) Python coding agent built for learning ...
   `ALLOW or Not(yes/no)`；**`--task` 模式不会问**，需要审批的调用会直接被拒绝，
   除非加上 `--approve-all`
 - **只有 `--task` 模式**才打印 `####SLING_RUN####`（给评测脚本读的标记行）
-- 退出码映射：`completed=0`、`error=1`、`exhausted=3`（轮数耗尽）、`timeout=4`、`interrupted=130`
+- 退出码映射：`completed=0`、`error=1`、`exhausted=3`（轮数耗尽）、`timeout=4`、`context_limit=5`（prompt 超出模型上下文窗口）、`interrupted=130`
 
 > ⚠️ 安全提醒：`--task` 模式下，内置允许名单里的 `run_bash` 命令仍会直接执行；
 > 加上 `--approve-all` 后，其他需要审批的命令也**不征求同意**，会在你的工作目录直接执行 shell。
@@ -285,7 +285,7 @@ uv run --locked sling-tui --demo
 | `SLING_BASE_URL` | 接口地址 | `https://api.deepseek.com` |
 | `SLING_WORK_SPACE` | 工作目录 | 当前目录 |
 | `SLING_MAX_TOKENS_MAIN` / `_SUB` | 单次输出上限 | 100000 / 50000 |
-| `SLING_COMPACT_LIMIT` | 压缩触发阈值（token） | 300000 |
+| `SLING_COMPACT_LIMIT` | 压缩触发阈值（token），必须小于模型的上下文窗口 | 300000 |
 | `SLING_REASONING_EFFORT` | 思考强度 | 未设（thinking 默认 enabled） |
 | `SLING_PROFILE=bench` | 切无人值守评测档（放开读写、300 轮、禁提问） | `local` |
 | `SLING_WALL_BUDGET` | bench 档总时长预算（秒） | 1400 |

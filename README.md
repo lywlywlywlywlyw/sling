@@ -116,7 +116,7 @@ Every variable sling reads (from `src/sling/config.py`), also settable in a
 | `SLING_PROFILE` | Set to `bench` for the unattended-evaluation profile (see Safety model) | `bench` |
 | `SLING_MAX_TOKENS_MAIN` | Max output tokens for the main agent (positive integer) | `100000` |
 | `SLING_MAX_TOKENS_SUB` | Max output tokens for sub-agents (positive integer) | `50000` |
-| `SLING_COMPACT_LIMIT` | Prompt-token threshold that triggers context compaction (positive integer) | `64000` |
+| `SLING_COMPACT_LIMIT` | Prompt-token threshold that triggers context compaction (positive integer). Keep it below the model's context window: if the prompt still outgrows the window, sling learns the real size from the provider's error and compacts below it | `64000` |
 | `SLING_NO_COLOR` / `NO_COLOR` | Disable ANSI colors (any value); same as `--no-color` | `1` |
 | `FORCE_COLOR` | Force ANSI colors even when piped; same as `--color` | `1` |
 
@@ -185,6 +185,7 @@ script can tell whether it worked without reading the output:
 | `1` | `error` | The run failed with an error. |
 | `3` | `exhausted` | The agent ran out of turns before finishing. |
 | `4` | `timeout` | The run hit its wall-clock time budget. |
+| `5` | `context_limit` | The prompt outgrew the model's context window even after compaction. |
 | `130` | `interrupted` | The run was interrupted with Ctrl+C. |
 
 Only `completed` exits with `0`, so chaining works as expected in bash:

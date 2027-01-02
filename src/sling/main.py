@@ -6,6 +6,7 @@ EXIT = {
     'error': 1,
     'exhausted': 3,
     'timeout': 4,
+    'context_limit': 5,
     'interrupted': 130
 }
 

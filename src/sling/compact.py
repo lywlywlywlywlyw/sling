@@ -13,9 +13,20 @@ class CompactContent:
     def __init__(self) -> None:
         pass
 
+    @staticmethod
+    def _system_count(message: list, cfg = CONFIG) -> int:
+        """Leading system messages -- the base prompt and, when present, the
+        AGENTS.md project instructions -- are not conversation history: they
+        stay as they are across compaction."""
+        count = 0
+        while count < len(message) and message[count].get('role') == 'system':
+            count += 1
+        return max(count, 1)
+
     def _get_cut(self, message: list, cfg = CONFIG) -> int:
         cut = len(message) - cfg.recent_keep
-        while cut > 1 and message[cut]['role'] == 'tool':
+        keep = self._system_count(message, cfg = cfg)
+        while cut > keep and message[cut]['role'] == 'tool':
             cut -= 1
         return cut
 
@@ -91,16 +102,17 @@ Be concise. Omit reasoning steps and intermediate attempts. Keep conclusions.
 
     def _compact_text(self, cut: int, response: str, message: list, cfg = CONFIG) -> list:
         return [
-            message[0],
+            *message[:self._system_count(message, cfg = cfg)],
             {'role': 'assistant', 'content': f'Here is the summary of the history conversation: {response}', 'reasoning_content': ''},
             *message[cut:]
         ]
 
     def compact_content(self, client: OpenAI, message: list, session_path: str|Path|None = None,  cfg = CONFIG) -> list:
         cut = self._get_cut(message, cfg = cfg)
-        if cut <= 1:
+        keep = self._system_count(message, cfg = cfg)
+        if cut <= keep:
             return message
-        old = redact(message[1:cut])
+        old = redact(message[keep:cut])
         user_prompt = self._get_user(old, cfg = cfg)
         start = time.time()
         print(C.warn('[compact content]: compacting the content....'))

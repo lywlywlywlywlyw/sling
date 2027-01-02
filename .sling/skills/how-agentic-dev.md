@@ -82,7 +82,7 @@ sling 的「身体」是文件系统加 shell，边界一层层套：
 
 `SLING_PROFILE=bench` 时整个 Config 被 BENCH_OVERRIDE 覆盖：guard_read/guard_write 关、deny 名单清空、max_turns 提到 300、system prompt 换成无人值守版（E1 从「有人看着，不确定就问」变成「没人会回答你，不调工具即结束并按现状计分」），另加一条反作弊：不许找、下、抄这个任务的公开答案，下载库和文档可以。
 
-产出是稳定的一行遥测 `####SLING_RUN####{...}`（outcome / calls / turns / calls_by_tool / token 计账），退出码五态：completed=0 / error=1 / exhausted=3 / timeout=4 / interrupted=130——评测脚本按退出码分流，不解析人话。bench 档只在跑分时开，日常开着等于把权限和边界全拆了。
+产出是稳定的一行遥测 `####SLING_RUN####{...}`（outcome / calls / turns / calls_by_tool / token 计账），退出码六态：completed=0 / error=1 / exhausted=3 / timeout=4 / context_limit=5 / interrupted=130——评测脚本按退出码分流，不解析人话。bench 档只在跑分时开，日常开着等于把权限和边界全拆了。
 
 ## 排查顺序
 
