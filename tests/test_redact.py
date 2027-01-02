@@ -218,3 +218,43 @@ def test_tui_session_file_is_masked(tmp_path, monkeypatch, no_network):
 
     saved = asyncio.run(body())
     assert "API_KEY=[redacted]" in saved and "sk-test" not in saved
+
+
+@pytest.fixture()
+def config_file(agent):
+    """A file with a key in it that the model has already read in full."""
+    _, cfg = agent
+    path = cfg.sandbox_dir / "config.yaml"
+    path.parent.mkdir()
+    path.write_text(f"debug: false\napi_key: {KEY}\n", encoding="utf-8")
+    regis = {tool.name: replace(tool, function=lambda args, run=tool.function: run(args, cfg=cfg))
+             for tool in TOOLS if tool.name in ("read_file", "write_file", "edit_file")}
+    execution = ToolExecution(regis, None, cfg=cfg)
+
+    def call(name, **arguments):
+        arguments = json.dumps({"file_path": str(path), **arguments})
+        return execution.execute_tool(
+            SimpleNamespace(function=SimpleNamespace(name=name, arguments=arguments)), cfg=cfg)
+
+    assert "api_key: [redacted]" in CLIP.clip(call("read_file").content)
+    return path, call
+
+
+@pytest.mark.parametrize("name, arguments", [
+    ("write_file", {"content": "debug: true\napi_key: [redacted]\n", "overwrite": True}),
+    ("edit_file", {"old_string": "debug: false", "new_string": "debug: true\napi_key: [redacted]"}),
+    ("edit_file", {"old_string": "api_key: [redacted]", "new_string": "api_key: none"}),
+], ids=["write_file", "edit_file-new", "edit_file-old"])
+def test_marker_is_never_written_to_a_file(config_file, name, arguments):
+    path, call = config_file
+    before = path.read_text(encoding="utf-8")
+    result = call(name, **arguments)
+    assert path.read_text(encoding="utf-8") == before
+    assert not result.ok
+    assert "[redacted marker]" in result.content and "\n" not in result.content
+
+
+def test_editing_around_a_masked_line_still_works(config_file):
+    path, call = config_file
+    assert call("edit_file", old_string="debug: false", new_string="debug: true  # task sketch").ok
+    assert path.read_text(encoding="utf-8") == f"debug: true  # task sketch\napi_key: {KEY}\n"
