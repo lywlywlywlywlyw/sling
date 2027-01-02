@@ -27,6 +27,7 @@ from textual.widgets import Button, Collapsible, Footer, Input, Label, Markdown,
 from textual.widgets.option_list import Option
 
 from sling.skills import render_skill
+from sling.tool.redact import redact
 
 # Sessions live in the user's home, not the install directory — the package may
 # be installed read-only (site-packages) while sessions are personal data.
@@ -246,7 +247,7 @@ def agent_worker() -> None:
             emit("tool_start", id=call.id, name=call.function.name,
                  arguments=call.function.arguments, nested=current is not executor)
             result = original_execute(current, call, cfg=cfg)
-            emit("tool_end", id=call.id, ok=result.ok, tag=result.tag, content=result.content,
+            emit("tool_end", id=call.id, ok=result.ok, tag=result.tag, content=redact(result.content),
                  ms=int((time.monotonic() - started) * 1000))
             if current is executor:
                 emit("history", messages=[*agent.message, {"role": "tool", "tool_call_id": call.id,
@@ -815,7 +816,7 @@ class SlingApp(App):
     def save_session(self) -> None:
         if self.dirty and self.session_path:
             try:
-                atomic_json(self.session_path, self.session)
+                atomic_json(self.session_path, redact(self.session))
                 self.dirty = False
             except OSError as error:
                 self.notify(str(error), title="Session could not be saved", severity="error")
@@ -864,9 +865,11 @@ class SlingApp(App):
         except (OSError, ValueError) as error:
             self.notify(str(error), severity="error")
             return
-        self.session_path, self.session = path, data
+        # files saved by older versions can still hold keys
+        self.session_path, self.session = path, redact(data)
         self.always_allowed.clear()
-        self.session["messages"] = paired_history(data["messages"])
+        self.session["messages"] = paired_history(self.session["messages"])
+        self.dirty = self.session != data
         await self.render_session()
 
     def action_delete_session(self) -> None:
@@ -1064,7 +1067,7 @@ class SlingApp(App):
         self.query_one("#stop", Button).disabled = False
         self.query_one("#sessions", OptionList).disabled = True
         if not self.session["messages"]:
-            self.session["title"] = (getattr(self, "_pending_title", None) or text)[:64]
+            self.session["title"] = redact(getattr(self, "_pending_title", None) or text)[:64]
             self._pending_title = None
         if not self.session["events"]:
             await self.query_one("#feed", VerticalScroll).remove_children()

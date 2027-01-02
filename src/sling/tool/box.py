@@ -21,6 +21,7 @@ from sling.config import CONFIG
 from sling.config import C
 from sling.tool.path import validate_read, validate_write, is_denied, _resolve_file
 from sling.tool.block import TODO, CLIP, SUBAGENT
+from sling.tool.redact import redact
 from sling.retry_request import retry_call
 from sling.tool.tag import TAG, MORE, LEVEL, HIT
 
@@ -576,7 +577,8 @@ def run_bash(inp: RunBashInput, cfg = CONFIG) -> str:
         part.append(f'[stderr]: {result.stderr}')
     if result.returncode != 0:
         part.append(f'[exit code: {result.returncode}]')
-    content = '\n'.join(part) if part else 'no result'
+    # before the cut below, which could split a key
+    content = redact('\n'.join(part)) if part else 'no result'
     if len(content) >= cfg.bash_limit:
         origin = len(content)
         content = content[:cfg.bash_limit] + f'\n[.....truncated at {cfg.bash_limit} of {origin}, , Narrow the command (grep/head/tail) or redirect to a file and read it with offset/limit]'  

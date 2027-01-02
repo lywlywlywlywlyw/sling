@@ -218,6 +218,7 @@ if ($LASTEXITCODE -eq 0) { next-command }
 | Reads | Workspace only; `.env`, `*.key`, `.ssh/` are refused |
 | Writes | Restricted to `sandbox/` |
 | Shell env | `*KEY*`, `*TOKEN*`, `*SECRET*`, `*PASSWORD*`, `*AUTH*` stripped |
+| Saved sessions | API keys (`sk-...`), GitHub and AWS keys, `Bearer` tokens and private key blocks are replaced with `[redacted]` in tool output and session files; matched by shape, so plain passwords are not caught |
 | Tool calls | `run_bash`, `run_sandbox`, `run_subagent` require approval in interactive mode; `--task` refuses calls that need approval unless you pass `--approve-all` |
 | Code execution | `run_sandbox` uses a network-disabled, read-only Docker container |
 

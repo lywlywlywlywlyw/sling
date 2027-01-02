@@ -171,6 +171,7 @@ SLING_MODEL=GLM-5.3-Flash uv run --locked sling --task "summarize this repo"
 | 读 | 仅限工作区；`.env`、`*.key`、`.ssh/` 直接拒绝 |
 | 写 | 只能写 `sandbox/` |
 | shell 环境 | 剥离 `*KEY*`、`*TOKEN*`、`*SECRET*`、`*PASSWORD*`、`*AUTH*` |
+| 会话存档 | 工具输出和会话文件中的 API key（`sk-...`）、GitHub 与 AWS 密钥、`Bearer` token 和私钥块会替换为 `[redacted]`；按格式匹配，普通密码无法识别 |
 | 工具调用 | `run_bash`、`run_sandbox`、`run_subagent` 在交互模式下需要审批；`--task` 模式会拒绝需要审批的调用，除非加上 `--approve-all` |
 | 代码执行 | `run_sandbox` 用禁网只读的 Docker 容器 |
 
