@@ -43,3 +43,36 @@ def test_prompt_includes_serialized_history():
     prompt = c._get_user(old)
     assert "the secret phrase is FOOTBALL" in prompt
     assert "[user]" in prompt
+
+
+def test_compaction_keeps_project_instructions():
+    """The AGENTS.md block rides in a second system message: it is not
+    history and must survive compaction untouched."""
+    c = CompactContent()
+    message = [
+        {"role": "system", "content": "base prompt"},
+        {"role": "system", "content": "AGENTS.md rules"},
+        *[{"role": "user", "content": f"m{i}"} for i in range(6)],
+    ]
+    out = c._compact_text(4, "the summary", message)
+    assert [m["content"] for m in out[:2]] == ["base prompt", "AGENTS.md rules"]
+    assert out[2]["role"] == "assistant" and "the summary" in out[2]["content"]
+    assert [m["content"] for m in out[3:]] == ["m2", "m3", "m4", "m5"]
+
+
+def test_compaction_history_starts_after_all_system_messages():
+    from types import SimpleNamespace
+    c = CompactContent()
+    message = [
+        {"role": "system", "content": "base prompt"},
+        {"role": "system", "content": "AGENTS.md rules"},
+        {"role": "user", "content": "m0"},
+        {"role": "user", "content": "m1"},
+        {"role": "user", "content": "m2"},
+    ]
+    cfg = SimpleNamespace(recent_keep=2)
+    assert c._system_count(message, cfg=cfg) == 2
+    assert c._get_cut(message, cfg=cfg) == 3
+    # nothing but system messages and the kept tail: leave it alone
+    short = message[:3]
+    assert c.compact_content(None, short, None, cfg=SimpleNamespace(recent_keep=10)) == short

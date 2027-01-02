@@ -5,6 +5,7 @@ compaction threshold learned from the error.
 
 Run: uv run --locked pytest tests/test_context_limit.py -q
 """
+import json
 import os
 import sys
 from dataclasses import replace
@@ -267,6 +268,71 @@ def test_recovery_retries_within_the_same_turn(agent, monkeypatch, no_compaction
     assert result.outcome == "completed"
     assert result.turns == 1
     assert len(no_compaction) == 1
+
+
+def test_recovery_compaction_keeps_agents_md_instructions(tmp_path, monkeypatch, capsys):
+    """The AGENTS.md block is a second system message: compacting on recovery
+    must not summarize it away."""
+    monkeypatch.setenv("SLING_SESSIONS_DIR", str(tmp_path / "sessions"))
+    (tmp_path / "AGENTS.md").write_text("Always run the linter.", encoding="utf-8")
+    cfg = replace(build_config(), work_space=tmp_path,
+                  session_path=tmp_path / "session.json", recent_keep=2)
+    sling_agent = SlingAgent(TOOLS, cfg=cfg)
+    assert [m["role"] for m in sling_agent.message] == ["system", "system"]
+    for i in range(4):
+        sling_agent.message.append({"role": "user", "content": f"m{i}"})
+    monkeypatch.setattr(COMPACT, "_request_agent",
+                        lambda client, prompt, cfg=None: "the compact summary")
+    replies = iter([_context_400()])
+
+    def first_400_then_done(client, cfg=None):
+        try:
+            raise next(replies)
+        except StopIteration:
+            return _reply(), None
+
+    monkeypatch.setattr(sling_agent, "_request_agent", first_400_then_done)
+
+    result = sling_agent._run_turn(
+        None, ToolExecution(sling_agent.regis, None, cfg=cfg), cfg=cfg)
+
+    assert result.outcome == "completed"
+    system = [m["content"] for m in sling_agent.message if m["role"] == "system"]
+    assert len(system) == 2
+    assert "Always run the linter." in system[1]
+    assert any("the compact summary" in str(m.get("content", ""))
+               for m in sling_agent.message)
+
+
+def test_second_overflow_on_a_later_turn_compacts_again(agent, monkeypatch, no_compaction):
+    """Recovery is one compaction per turn: overflowing again on a later turn
+    of the same run compacts again instead of ending the run."""
+    sling_agent, cfg = agent
+    for i in range(4):
+        sling_agent.message.append({"role": "user", "content": f"m{i}"})
+    call = {"id": "call_1", "type": "function",
+            "function": {"name": "glob_file", "arguments": json.dumps({"pattern": "*"})}}
+    steps = iter(["400", "tool", "400", "done"])
+
+    def fake_request(client, cfg=None):
+        step = next(steps)
+        if step == "400":
+            raise _context_400()
+        if step == "tool":
+            message = ChatCompletionMessage(role="assistant", tool_calls=[call])
+            return SimpleNamespace(usage=None,
+                                   choices=[SimpleNamespace(message=message)]), None
+        return _reply(), None
+
+    monkeypatch.setattr(sling_agent, "_request_agent", fake_request)
+    tool = replace(sling_agent.regis["glob_file"], function=lambda args: "file list")
+    executor = ToolExecution({"glob_file": tool}, None, cfg=cfg)
+
+    result = sling_agent._run_turn(None, executor, cfg=cfg)
+
+    assert result.outcome == "completed"
+    assert len(no_compaction) == 2
+    assert result.calls == 1
 
 
 def test_learned_window_triggers_compaction_before_the_request(agent, monkeypatch,

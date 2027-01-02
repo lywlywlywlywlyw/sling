@@ -340,9 +340,9 @@ class SlingAgent:
         err = ''
         by_tag = {}
         by_tool = {}
-        recovered = False
         try:
             for turn in range(cfg.max_turns_main):
+                recovered = False  # one compaction retry per turn, not per run
                 if cfg.wall_budget is not None and time.time() -start >= cfg.wall_budget:
                     outcome = OUTCOME.TIMEOUT
                     print(f'[timeout]: agent run out of the time in the task')
